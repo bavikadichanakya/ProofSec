@@ -1,0 +1,6 @@
+{
+  "name": "small-express",
+  "dependencies": {
+    "express": "*"
+  }
+}

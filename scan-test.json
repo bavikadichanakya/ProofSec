@@ -1,0 +1,1059 @@
+{
+  "success": true,
+  "data": {
+    "issues": [
+      {
+        "metadata": {
+          "id": "098a65c6-4a5a-473e-94c8-c99a5012b6ec",
+          "title": "Hardcoded database password found. Credentials should be stored securely, not directly in source code.",
+          "cwe": "CWE-798",
+          "owaspCategory": "OWASP A04:2021",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "AI Discovered Finding",
+          "source": "AI_DISCOVERED"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "hardcoded-secret",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 7,
+              "endLine": 13,
+              "highlightLine": 10,
+              "codeSnippet": "const db = mysql.createConnection({\n  host: 'localhost',\n  user: 'root',\n  password: 'hardcoded_super_secret_password123', // Hardcoded Secret\n  database: 'mydb'\n});\n"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 10,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585334287,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334287,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334291,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334291,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585355157,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785585355157,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "A sensitive credential, specifically a database password, is directly embedded within the application's source code.",
+          "engineeringRootCause": "Failure to separate configuration from code; lack of a secure mechanism for managing and retrieving application secrets at runtime.",
+          "attackPath": [
+            {
+              "step": "1",
+              "description": "An attacker gains access to the application's source code (e.g., via a public repository, compromised developer machine, or build artifact)."
+            },
+            {
+              "step": "2",
+              "description": "The attacker extracts the hardcoded database password from the source code."
+            },
+            {
+              "step": "3",
+              "description": "The attacker uses the compromised password to directly access the database."
+            }
+          ],
+          "impact": "Unauthorized access to the application's database, leading to potential data breaches, data manipulation, or denial of service.",
+          "remediation": "Store sensitive credentials in environment variables, a dedicated secret management service (e.g., AWS Secrets Manager, HashiCorp Vault), or a secure configuration file that is not committed to version control. Access these secrets at runtime.",
+          "secureCodingPrinciple": "Separation of Concerns, Least Privilege, Secure Configuration.",
+          "cwe": "CWE-798",
+          "owaspCategory": "OWASP A04:2021",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Gemini-Fallback"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "9b628185-5303-459c-88fc-37dcd827269a",
+          "title": "SQL Injection vulnerability due to direct concatenation of user input (req.body.username) into a SQL query. This can lead to unauthorized data access or manipulation.",
+          "cwe": "CWE-89",
+          "owaspCategory": "OWASP A03:2021",
+          "severity": "CRITICAL",
+          "confidence": "High",
+          "category": "AI Discovered Finding",
+          "source": "AI_DISCOVERED"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "sql-injection",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 14,
+              "endLine": 20,
+              "highlightLine": 17,
+              "codeSnippet": "app.use(express.json());\n\napp.post('/login', (req, res) => {\n  // SQL Injection & Weak Auth\n  const query = 'SELECT * FROM users WHERE username = ' + req.body.username;\n  db.query(query, (err, results) => {\n    if (results.length > 0) res.send('Logged in!');"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 17,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585334287,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334287,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334291,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334291,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585355157,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785585355157,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "User-supplied input (req.body.username) is directly concatenated into a SQL query without proper sanitization or parameterization, allowing an attacker to alter the query's logic.",
+          "engineeringRootCause": "Direct concatenation of untrusted user input into SQL queries; failure to use parameterized queries or prepared statements.",
+          "attackPath": [
+            {
+              "step": "1",
+              "description": "An attacker identifies an input field (e.g., username) that is used in a SQL query."
+            },
+            {
+              "step": "2",
+              "description": "The attacker injects malicious SQL syntax (e.g., ' OR '1'='1 --) into the input field."
+            },
+            {
+              "step": "3",
+              "description": "The application executes the modified SQL query, potentially bypassing authentication, retrieving unauthorized data, or performing arbitrary database operations."
+            }
+          ],
+          "impact": "Unauthorized access to, modification of, or deletion of database records; potential for full database compromise, including execution of arbitrary commands if the database user has sufficient privileges.",
+          "remediation": "Use parameterized queries (prepared statements) or Object-Relational Mappers (ORMs) that automatically handle parameterization. Avoid direct string concatenation for SQL queries.",
+          "secureCodingPrinciple": "Input Validation, Least Privilege, Defense in Depth.",
+          "cwe": "CWE-89",
+          "owaspCategory": "OWASP A03:2021",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Gemini-Fallback"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "4bb2a2b5-3ce1-4324-8624-75446a854e45",
+          "title": "Command Injection vulnerability due to direct concatenation of user input (req.query.ip) into a shell command. An attacker can execute arbitrary commands on the server.",
+          "cwe": "CWE-78",
+          "owaspCategory": "OWASP A03:2021",
+          "severity": "CRITICAL",
+          "confidence": "High",
+          "category": "AI Discovered Finding",
+          "source": "AI_DISCOVERED"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "command-injection",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 22,
+              "endLine": 28,
+              "highlightLine": 25,
+              "codeSnippet": "});\n\napp.get('/ping', (req, res) => {\n  // Command Injection\n  exec('ping -c 4 ' + req.query.ip, (err, stdout) => {\n    res.send(stdout);\n  });"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 25,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585334287,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334287,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334291,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334291,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585355157,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785585355157,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "User-supplied input (req.query.ip) is directly concatenated into a shell command executed by the application without proper sanitization, allowing an attacker to execute arbitrary operating system commands.",
+          "engineeringRootCause": "Direct concatenation of untrusted user input into system commands; failure to properly escape or validate input used in shell commands.",
+          "attackPath": [
+            {
+              "step": "1",
+              "description": "An attacker identifies an input field (e.g., IP address for a 'ping' utility) that is used to construct a shell command."
+            },
+            {
+              "step": "2",
+              "description": "The attacker injects malicious shell metacharacters and commands (e.g., 127.0.0.1; rm -rf /) into the input."
+            },
+            {
+              "step": "3",
+              "description": "The application executes the modified command, leading to arbitrary command execution on the server."
+            }
+          ],
+          "impact": "Complete compromise of the underlying server, including data theft, system modification, or denial of service.",
+          "remediation": "Avoid executing shell commands with user-supplied input. If necessary, use APIs that do not invoke a shell (e.g., child_process.execFile in Node.js) or strictly validate and sanitize input, using a whitelist approach for allowed characters and commands.",
+          "secureCodingPrinciple": "Input Validation, Least Privilege, Defense in Depth.",
+          "cwe": "CWE-78",
+          "owaspCategory": "OWASP A03:2021",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Gemini-Fallback"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "cf5a42fc-e994-4149-9170-baa27f114a09",
+          "title": "Path Traversal vulnerability due to direct concatenation of user input (req.query.file) into a file path. An attacker can access arbitrary files on the server using '..' sequences.",
+          "cwe": "CWE-22",
+          "owaspCategory": "OWASP A03:2021",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "AI Discovered Finding",
+          "source": "AI_DISCOVERED"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "path-traversal",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 28,
+              "endLine": 34,
+              "highlightLine": 31,
+              "codeSnippet": "  });\n});\n\napp.get('/read', (req, res) => {\n  // Path Traversal\n  const filePath = '/var/www/uploads/' + req.query.file;\n  res.send(fs.readFileSync(filePath));"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 31,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585334287,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334287,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334291,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334291,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585355157,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785585355157,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "User-supplied input (req.query.file) is directly used to construct a file path without proper validation or sanitization, allowing an attacker to access arbitrary files and directories on the server's file system.",
+          "engineeringRootCause": "Direct concatenation of untrusted user input into file paths; lack of canonicalization or validation of file paths.",
+          "attackPath": [
+            {
+              "step": "1",
+              "description": "An attacker identifies an endpoint that takes a filename or path as input."
+            },
+            {
+              "step": "2",
+              "description": "The attacker injects directory traversal sequences (e.g., ../../../../etc/passwd) into the input."
+            },
+            {
+              "step": "3",
+              "description": "The application constructs a path using this input, leading to access of files outside the intended directory."
+            }
+          ],
+          "impact": "Unauthorized access to sensitive files (e.g., configuration files, source code, user data), potential for information disclosure, or even remote code execution if combined with other vulnerabilities.",
+          "remediation": "Validate user input against a whitelist of allowed filenames or file types. Sanitize input by removing or rejecting directory traversal sequences (../, ..\\). Use a robust file system API that resolves canonical paths and restricts access to a predefined base directory.",
+          "secureCodingPrinciple": "Input Validation, Least Privilege, Secure Configuration.",
+          "cwe": "CWE-22",
+          "owaspCategory": "OWASP A03:2021",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Gemini-Fallback"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "348a1500-49a5-4f98-9c18-d7c29beb5c93",
+          "title": "Reflected Cross-Site Scripting (XSS) vulnerability. User input (req.query.q) is directly embedded into the HTML response without proper encoding, allowing attackers to inject malicious scripts.",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "AI Discovered Finding",
+          "source": "AI_DISCOVERED"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "reflected-xss",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 34,
+              "endLine": 40,
+              "highlightLine": 37,
+              "codeSnippet": "  res.send(fs.readFileSync(filePath));\n});\n\napp.get('/search', (req, res) => {\n  // Reflected XSS\n  res.send('<h1>Search results for: ' + req.query.q + '</h1>');\n});"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 37,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585334287,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334287,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334291,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334291,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585355157,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785585355157,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "User-supplied input (req.query.q) is directly embedded into the HTML response without proper encoding, allowing an attacker to inject and execute arbitrary client-side scripts in the victim's browser.",
+          "engineeringRootCause": "Failure to properly encode user-controlled data before rendering it in the HTML output.",
+          "attackPath": [
+            {
+              "step": "1",
+              "description": "An attacker crafts a malicious URL containing a script payload (e.g., http://example.com/search?q=<script>alert('XSS')</script>)."
+            },
+            {
+              "step": "2",
+              "description": "The attacker sends this malicious URL to a victim."
+            },
+            {
+              "step": "3",
+              "description": "The victim clicks the URL, and the application reflects the unencoded payload into the HTML response."
+            },
+            {
+              "step": "4",
+              "description": "The victim's browser executes the malicious script, leading to client-side attacks."
+            }
+          ],
+          "impact": "Session hijacking, defacement of the website, redirection to malicious sites, execution of arbitrary client-side code, sensitive data theft (e.g., cookies, local storage).",
+          "remediation": "Always HTML-encode all untrusted data before it is included in HTML output. Use context-aware encoding libraries. Implement a Content Security Policy (CSP) to mitigate the impact of XSS.",
+          "secureCodingPrinciple": "Output Encoding, Input Validation, Defense in Depth.",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Gemini-Fallback"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "156a17a6-a794-4864-bd93-22f7982e0fc2",
+          "title": "Broken Access Control: The '/admin' endpoint is accessible without any authentication or authorization checks, allowing any user to view sensitive admin data.",
+          "cwe": "CWE-284",
+          "owaspCategory": "OWASP A01:2021",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "AI Discovered Finding",
+          "source": "AI_DISCOVERED"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "broken-access-control",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 38,
+              "endLine": 44,
+              "highlightLine": 41,
+              "codeSnippet": "  // Reflected XSS\n  res.send('<h1>Search results for: ' + req.query.q + '</h1>');\n});\n\napp.get('/admin', (req, res) => {\n  // Broken Access Control\n  res.send('Admin Dashboard Data');"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 41,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585334287,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334287,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334291,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334291,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585355157,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785585355157,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "An administrative endpoint ('/admin') is accessible without any authentication or authorization checks, allowing any user to view sensitive admin data or perform privileged actions.",
+          "engineeringRootCause": "Missing or improperly implemented authorization checks for sensitive resources or functions.",
+          "attackPath": [
+            {
+              "step": "1",
+              "description": "An attacker discovers the '/admin' endpoint (e.g., through directory scanning, guessing, or public information)."
+            },
+            {
+              "step": "2",
+              "description": "The attacker sends a request to '/admin' without providing any credentials or authorization token."
+            },
+            {
+              "step": "3",
+              "description": "The application grants access to the administrative interface or data due to the lack of access control."
+            }
+          ],
+          "impact": "Unauthorized access to administrative functions, sensitive data disclosure, system modification, or complete compromise of the application.",
+          "remediation": "Implement robust authentication and authorization mechanisms for all sensitive endpoints. Enforce the principle of least privilege, ensuring users only have access to resources and functions necessary for their role.",
+          "secureCodingPrinciple": "Least Privilege, Secure Configuration, Defense in Depth.",
+          "cwe": "CWE-284",
+          "owaspCategory": "OWASP A01:2021",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Gemini-Fallback"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "eb50bca4-665e-4409-8d76-6029a0ac78b2",
+          "title": "Information Disclosure: The '/api/users' endpoint exposes sensitive user information (username and password hash) without any authentication or authorization, making it publicly accessible.",
+          "cwe": "CWE-200",
+          "owaspCategory": "OWASP A01:2021",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "AI Discovered Finding",
+          "source": "AI_DISCOVERED"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "information-disclosure",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 45,
+              "endLine": 51,
+              "highlightLine": 48,
+              "codeSnippet": "});\n\napp.get('/api/users', (req, res) => {\n  // Information Disclosure\n  res.send({ users: [{ name: 'admin', passwordHash: 'abcd1234efgh' }]});\n});\n"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 48,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785585322180,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322180,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585322251,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785585334287,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334287,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785585334291,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334291,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785585334292,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585334292,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785585355157,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785585355157,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "A public API endpoint ('/api/users') exposes sensitive user information (username and password hash) without any authentication or authorization, making it publicly accessible.",
+          "engineeringRootCause": "Over-exposure of data; failure to filter sensitive information from API responses; lack of proper authorization for data access.",
+          "attackPath": [
+            {
+              "step": "1",
+              "description": "An attacker discovers the '/api/users' endpoint (e.g., through API documentation, traffic interception, or guessing)."
+            },
+            {
+              "step": "2",
+              "description": "The attacker sends a request to '/api/users'."
+            },
+            {
+              "step": "3",
+              "description": "The application responds with sensitive user data, including password hashes, due to the lack of access control and data filtering."
+            }
+          ],
+          "impact": "Sensitive data exposure, leading to identity theft, account compromise (if password hashes are weak or can be cracked), or further attacks.",
+          "remediation": "Implement strict authorization checks for all data access. Only return necessary data to the client. Redact or mask sensitive information before sending it in API responses. Ensure sensitive data is never exposed in public endpoints without explicit authorization.",
+          "secureCodingPrinciple": "Least Privilege, Secure Configuration, Data Minimization.",
+          "cwe": "CWE-200",
+          "owaspCategory": "OWASP A01:2021",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Gemini-Fallback"
+        ]
+      }
+    ],
+    "metrics": {
+      "filesScanned": 1,
+      "filesIgnored": 0,
+      "findings": 7,
+      "verifiedFindings": 7,
+      "aiFindings": 7,
+      "falsePositivesRemoved": 0,
+      "pipelineDuration": 32977,
+      "semgrepDuration": 71,
+      "aiDuration": 20865
+    }
+  },
+  "events": [
+    {
+      "id": "1c10f82b-eb81-4101-bf8a-0388fc6024ef",
+      "timestamp": 1785585322180,
+      "stage": "FileDiscoveryStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "f848beb2-7dcb-483c-9292-a8b291dc1bcd",
+      "timestamp": 1785585322180,
+      "stage": "FileDiscoveryStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "bb901a36-f0af-471a-b668-11ea45aaaa63",
+      "timestamp": 1785585322180,
+      "stage": "StaticAnalysisStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "944016bd-f084-499d-8024-5da0a830d39e",
+      "timestamp": 1785585322251,
+      "stage": "StaticAnalysisStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "0243b092-3486-420e-8eb9-2af378a76e20",
+      "timestamp": 1785585322251,
+      "stage": "AIFallbackAnalysisStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "72f6c06b-ccb4-4d12-973e-ad4c3c9debe1",
+      "timestamp": 1785585334287,
+      "stage": "AIFallbackAnalysisStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "4bc7bf40-d4ec-4633-8300-771f9486bf5e",
+      "timestamp": 1785585334287,
+      "stage": "EvidenceExtractionStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "ff333cf2-e0d2-4a7d-8bd5-9d1b305ff916",
+      "timestamp": 1785585334291,
+      "stage": "EvidenceExtractionStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e9521cae-03be-4e79-a94e-eb7a9591c6fc",
+      "timestamp": 1785585334291,
+      "stage": "EvidenceVerificationStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "f7bd26f6-d6da-4303-95a4-1ffef90db7d4",
+      "timestamp": 1785585334292,
+      "stage": "EvidenceVerificationStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "7689866a-06c4-4050-9025-1e037d9eff43",
+      "timestamp": 1785585334292,
+      "stage": "FindingNormalizationStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "444b1f68-516e-4aad-9a2d-729fd444c444",
+      "timestamp": 1785585334292,
+      "stage": "FindingNormalizationStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "9de6bc11-eeb7-45c3-8a6a-82dd93a83b57",
+      "timestamp": 1785585334292,
+      "stage": "AISecurityAnalysisStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "4740d455-dc8d-4d4b-b224-191dde4ffbb8",
+      "timestamp": 1785585355157,
+      "stage": "AISecurityAnalysisStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "481fc4ce-524e-4edf-9e17-1e4678e24a84",
+      "timestamp": 1785585355157,
+      "stage": "CanonicalFindingBuilderStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "9c454f50-0452-49f6-9b21-3c78c0be9e45",
+      "timestamp": 1785585355157,
+      "stage": "CanonicalFindingBuilderStage",
+      "status": "COMPLETED"
+    }
+  ],
+  "errors": []
+}
