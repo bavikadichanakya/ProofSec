@@ -56,11 +56,11 @@ export const AISecurityCopilot: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Auto-scroll removed per user request
   };
 
   useEffect(() => {
-    scrollToBottom();
+    // Auto-scroll removed per user request
   }, [messages, isSynthesizing]);
 
   // Preload contextual conversation when finding focus shifts
@@ -223,20 +223,17 @@ export const AISecurityCopilot: React.FC = () => {
 
       {!selectedFinding ? (
         /* GUIDED EMPTY STATE */
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-3 bg-surface/40">
-          <div className="w-12 h-12 rounded-full bg-[var(--accent-info)]/10 text-[var(--accent-info)] flex items-center justify-center border border-[var(--accent-info)]/20 shadow-xs">
-            <Bot className="w-6 h-6" />
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2 bg-surface/40 opacity-80">
+          <div className="w-10 h-10 rounded-full bg-[var(--accent-info)]/5 text-[var(--accent-info)] flex items-center justify-center border border-[var(--accent-info)]/10 shadow-lg relative">
+             <div className="absolute inset-0 rounded-full border border-[var(--accent-info)]/20 animate-pulse opacity-30"></div>
+            <Bot className="w-5 h-5" />
           </div>
-          <span className="font-heading font-bold text-sm text-foreground">
-            Select a vulnerability to begin your investigation.
+          <span className="font-sans font-medium text-xs text-foreground tracking-tight mt-1">
+            Awaiting Context
           </span>
-          <p className="font-sans text-xs text-muted-foreground max-w-xs leading-relaxed">
-            When you click any finding in the tree, editor, or problems table, I will automatically preload the exact repository snapshot, AST data flow, and discovery evidence.
+          <p className="font-sans text-[11px] text-muted-foreground/80 max-w-[200px] leading-relaxed">
+            Select a vulnerability to begin intelligent diagnosis.
           </p>
-          <div className="mt-2 text-[11px] font-mono bg-background p-2.5 rounded-xl border border-border-subtle text-muted-foreground w-full flex items-center justify-center gap-2">
-            <Activity className="w-3.5 h-3.5 text-[var(--accent-info)]" />
-            <span>Ready for contextual AST synchronization</span>
-          </div>
         </div>
       ) : (
         <div className="flex-1 flex flex-col min-h-0">
@@ -358,52 +355,57 @@ export const AISecurityCopilot: React.FC = () => {
           </div>
 
           {/* SECTION 4: INTERACTIVE ACTION PROMPT CHIPS & INPUT BAR */}
-          <div className="p-3 bg-background border-t border-border flex flex-col gap-2 shrink-0 select-none">
-            {/* Action Chips */}
-            <div className="flex flex-wrap gap-1.5 pb-1">
+          <div className="p-3 bg-background border-t border-border-subtle flex flex-col gap-2 shrink-0 select-none">
+            {/* Action Chips - Sleek horizontal scroll */}
+            <div className="flex overflow-x-auto gap-1.5 pb-1 scrollbar-none snap-x">
               {promptSuggestions.map((ps, index) => (
                 <button
                   key={index}
                   onClick={() => executeActionPrompt(ps.prompt)}
                   disabled={isSynthesizing}
-                  className="px-2.5 py-1 text-[11px] font-mono rounded-full bg-surface hover:bg-surface-hover text-muted-foreground hover:text-foreground border border-border-subtle transition-all duration-150 disabled:opacity-50 flex items-center gap-1 shadow-2xs hover:border-border"
+                  className="px-2.5 py-1 text-[10px] whitespace-nowrap font-sans font-medium rounded-md bg-surface-active/30 hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-all duration-150 disabled:opacity-50 flex items-center gap-1.5 snap-start"
                 >
-                  <Sparkles className="w-2.5 h-2.5 text-[var(--accent-info)]" />
+                  <Sparkles className="w-3 h-3 text-[var(--accent-info)]/70" />
                   <span>{ps.label}</span>
                 </button>
               ))}
             </div>
 
-            {/* Prompt Text Input */}
+            {/* Prompt Text Input - Modern Floating */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (inputPrompt.trim() && !isSynthesizing) executeActionPrompt(inputPrompt.trim());
               }}
-              className="flex items-center gap-2"
+              className="flex items-end gap-1.5 p-1 rounded-xl bg-surface/50 border border-border-subtle/50 focus-within:border-[var(--accent-info)]/30 focus-within:bg-surface focus-within:ring-2 focus-within:ring-[var(--accent-info)]/10 transition-all shadow-inner"
             >
-              <input
+              <textarea
                 aria-label="Ask AI about this finding"
-                type="text"
-                placeholder="Ask Gemini 2.5 about this finding..."
+                placeholder="Message Gemini..."
                 value={inputPrompt}
                 onChange={(e) => setInputPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (inputPrompt.trim() && !isSynthesizing) executeActionPrompt(inputPrompt.trim());
+                  }
+                }}
                 disabled={isSynthesizing}
-                className="flex-1 bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-[var(--accent-info)] disabled:opacity-50 transition-all shadow-2xs font-sans"
+                rows={1}
+                className="flex-1 bg-transparent border-none px-2 py-1.5 text-xs text-foreground placeholder-muted-foreground focus:outline-hidden disabled:opacity-50 resize-none font-sans min-h-[32px] max-h-[120px]"
+                style={{ overflowY: inputPrompt.split('\n').length > 1 ? 'auto' : 'hidden' }}
               />
               <Button
                 type="submit"
                 size="sm"
                 disabled={!inputPrompt.trim() || isSynthesizing}
-                className="h-9 w-9 p-0 rounded-xl bg-[var(--accent-info)] hover:bg-[var(--accent-info)]/90 text-background shrink-0 shadow-xs"
+                className={`h-7 w-7 p-0 rounded-lg shrink-0 mb-0.5 mr-0.5 transition-all ${
+                  inputPrompt.trim() ? "bg-[var(--accent-info)] hover:bg-[var(--accent-info)]/90 text-background shadow-xs" : "bg-transparent text-muted-foreground hover:bg-transparent"
+                }`}
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-3.5 h-3.5" />
               </Button>
             </form>
-
-            <span className="text-[10px] font-mono text-muted-foreground text-center">
-              Gemini 2.5 Security Oracle utilizes deterministic AST reachability metrics.
-            </span>
           </div>
         </div>
       )}

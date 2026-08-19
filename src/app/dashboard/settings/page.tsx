@@ -37,7 +37,8 @@ import { IntegrationsContent } from "./IntegrationsContent";
 const tabs = [
   { id: "account", label: "My Account", icon: User },
   { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "security", label: "Security", icon: Shield },
+  { id: "security", label: "Security", icon: Lock },
+  { id: "privacy", label: "Privacy & Data", icon: Shield },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "integrations", label: "Integrations", icon: Plug },
   { id: "organization", label: "Organization", icon: Users },
@@ -152,7 +153,7 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    window.location.href = "/login";
+    window.location.href = "/";
   };
 
   const handleMfaEnroll = async () => {
@@ -163,6 +164,71 @@ export default function SettingsPage() {
       setMfaQrCode(data.totp.qr_code);
     } catch (error: any) {
       toast({ title: "MFA Error", description: error.message, variant: "error" });
+    }
+  };
+
+  // --- DPDP Privacy Handlers ---
+  const [isExporting, setIsExporting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSubmittingGrievance, setIsSubmittingGrievance] = useState(false);
+  const [grievanceSubject, setGrievanceSubject] = useState("");
+  const [grievanceDesc, setGrievanceDesc] = useState("");
+
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      const res = await fetch("/api/privacy/export");
+      if (!res.ok) throw new Error("Failed to export data");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `proofsec_data_export_${user?.id || 'data'}.json`;
+      a.click();
+      toast({ title: "Export Complete", description: "Your data has been securely downloaded.", variant: "success" });
+    } catch (error: any) {
+      toast({ title: "Export Failed", description: error.message, variant: "error" });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    const confirmation = prompt('Type "DELETE" to permanently erase your account and all associated data. This action is irreversible.');
+    if (confirmation !== "DELETE") {
+      toast({ title: "Aborted", description: "Account deletion cancelled.", variant: "default" });
+      return;
+    }
+    
+    setIsDeleting(true);
+    try {
+      const res = await fetch("/api/privacy/delete", { method: "POST" });
+      if (!res.ok) throw new Error("Failed to delete account");
+      toast({ title: "Account Erased", description: "Your data has been successfully removed.", variant: "success" });
+      window.location.href = "/";
+    } catch (error: any) {
+      toast({ title: "Deletion Failed", description: error.message, variant: "error" });
+      setIsDeleting(false);
+    }
+  };
+
+  const handleGrievanceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingGrievance(true);
+    try {
+      const res = await fetch("/api/privacy/grievance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: grievanceSubject, description: grievanceDesc })
+      });
+      if (!res.ok) throw new Error("Failed to submit grievance");
+      toast({ title: "Grievance Submitted", description: "Our Data Protection team will contact you shortly.", variant: "success" });
+      setGrievanceSubject("");
+      setGrievanceDesc("");
+    } catch (error: any) {
+      toast({ title: "Submission Failed", description: error.message, variant: "error" });
+    } finally {
+      setIsSubmittingGrievance(false);
     }
   };
 
@@ -558,6 +624,87 @@ export default function SettingsPage() {
                     Revoke Other Sessions
                   </Button>
                 </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* 3.5 PRIVACY & DATA */}
+        {activeTab === "privacy" && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">Privacy & Data Protection</h2>
+              <p className="text-muted-foreground text-sm">Manage your personal data, privacy preferences, and DPDP Act compliance.</p>
+            </div>
+            <Separator />
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Data Export & Access</CardTitle>
+                <CardDescription>Download a complete machine-readable archive of your personal data stored on ProofSec XAI.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between py-2">
+                  <div className="space-y-1">
+                    <p className="font-medium text-sm">Your Personal Data Archive</p>
+                    <p className="text-xs text-muted-foreground">Includes profile, associated organizations, audit events, and workflows.</p>
+                  </div>
+                  <Button onClick={handleExportData} disabled={isExporting} variant="outline" size="sm">
+                    {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Shield className="mr-2 h-4 w-4" />}
+                    Export JSON Archive
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-destructive/20">
+              <CardHeader>
+                <CardTitle className="text-destructive">Right to Erasure (Delete Account)</CardTitle>
+                <CardDescription>
+                  Permanently erase your account, revoke associated GitHub App tokens, and wipe your data from our servers. 
+                  This action cannot be undone.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={handleDeleteAccount} disabled={isDeleting} variant="destructive">
+                  {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Withdraw Consent & Delete Account"}
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Privacy Grievance</CardTitle>
+                <CardDescription>
+                  Contact our Data Protection Officer for any privacy-related concerns or data inquiries.
+                  <br />Official Contact: <strong>{process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL || "privacy-officer@example.com"}</strong>
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleGrievanceSubmit} className="space-y-4 max-w-md">
+                  <div className="space-y-2">
+                    <Label>Subject</Label>
+                    <Input 
+                      value={grievanceSubject} 
+                      onChange={(e) => setGrievanceSubject(e.target.value)} 
+                      placeholder="e.g. Data correction request" 
+                      required 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <textarea 
+                      className="flex min-h-[80px] w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      value={grievanceDesc} 
+                      onChange={(e) => setGrievanceDesc(e.target.value)} 
+                      placeholder="Provide details about your privacy request..." 
+                      required 
+                    />
+                  </div>
+                  <Button type="submit" disabled={isSubmittingGrievance}>
+                    {isSubmittingGrievance ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Submit Grievance"}
+                  </Button>
+                </form>
               </CardContent>
             </Card>
           </div>

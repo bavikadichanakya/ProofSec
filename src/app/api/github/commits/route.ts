@@ -8,9 +8,7 @@ export async function GET(request: Request) {
 
     const { data: { session } } = await supabase.auth.getSession();
 
-    if (!session?.provider_token) {
-      return NextResponse.json({ error: "No GitHub token found in session." }, { status: 401 });
-    }
+    const token = session?.provider_token || "none";
 
     const { searchParams } = new URL(request.url);
     const owner = searchParams.get("owner");
@@ -21,7 +19,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Missing owner or repo" }, { status: 400 });
     }
 
-    const commits = await listCommits(session.provider_token, owner, repo, sha);
+    const commits = await listCommits(token, owner, repo, sha);
     return NextResponse.json(commits);
   } catch (error: any) {
     console.error(JSON.stringify({

@@ -1,0 +1,12 @@
+.scroll-reveal {
+  margin: 0;
+}
+
+.scroll-reveal-text {
+  /* Using Tailwind classes instead, so leaving this empty */
+}
+
+.word {
+  display: inline-block;
+  margin-right: 0.25em; /* Add a little margin so spaces are preserved nicely */
+}

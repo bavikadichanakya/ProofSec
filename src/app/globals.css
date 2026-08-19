@@ -31,6 +31,10 @@
   --color-destructive-foreground: #ffffff;
   --color-ring: var(--border);
   --color-input: var(--border-subtle);
+  --color-popover: var(--background);
+  --color-popover-foreground: var(--foreground);
+  --color-accent: var(--surface-hover);
+  --color-accent-foreground: var(--foreground);
 
   /* Spacing Scale (Strict 8px System) */
   --spacing-1: 0.5rem;   /* 8px */

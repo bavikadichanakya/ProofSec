@@ -92,21 +92,21 @@ export default function FindingsPage() {
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
                   placeholder="Search vulnerabilities, CWEs..." 
-                  className="pl-9 bg-background/50"
+                  className="pl-9 bg-background/50 h-9 text-xs"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                 />
               </div>
               <Select value={severityFilter} onValueChange={(v) => setSeverityFilter(v || "all")}>
-                <SelectTrigger className="w-[180px] bg-background/50">
+                <SelectTrigger className="w-[180px] bg-background/50 h-9 text-xs">
                   <SelectValue placeholder="Filter by severity" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Severities</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="all" className="text-xs">All Severities</SelectItem>
+                  <SelectItem value="critical" className="text-xs">Critical</SelectItem>
+                  <SelectItem value="high" className="text-xs">High</SelectItem>
+                  <SelectItem value="medium" className="text-xs">Medium</SelectItem>
+                  <SelectItem value="low" className="text-xs">Low</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -134,8 +134,8 @@ export default function FindingsPage() {
           ) : (
             <div className="grid gap-3">
               {findings.map((finding) => (
-                <div key={finding.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-border-subtle bg-background/50 hover:bg-surface-hover hover:border-primary/30 transition-all group">
-                  <div className="flex items-start gap-4">
+                <div key={finding.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl border border-border-subtle bg-background/50 hover:bg-surface-hover hover:border-primary/30 transition-all group shadow-sm">
+                  <div className="flex items-start gap-3">
                     <div className="mt-1">
                       {getRiskIcon(finding.severity)}
                     </div>
@@ -143,31 +143,31 @@ export default function FindingsPage() {
                       <div className="flex items-center gap-2">
                         <Link 
                           href={finding.investigationId ? Routes.investigationResult(finding.investigationId) : "#"} 
-                          className="font-semibold text-[15px] hover:text-primary transition-colors"
+                          className="font-semibold text-sm hover:text-primary transition-colors tracking-tight"
                         >
                           {finding.title}
                         </Link>
                         {finding.cweId && (
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-muted-foreground">
+                          <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-surface border border-border-subtle text-muted-foreground uppercase">
                             {finding.cweId}
                           </span>
                         )}
                       </div>
                       
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground mt-2">
-                        <Badge variant={getBadgeVariant(finding.severity)} className="text-[10px] py-0 leading-none h-5">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground mt-1">
+                        <Badge variant={getBadgeVariant(finding.severity)} className="text-[9px] py-0 leading-none h-4 uppercase">
                           {finding.severity}
                         </Badge>
                         
                         {finding.repository && (
-                          <span className="flex items-center gap-1.5">
-                            <FolderGit2 className="w-3.5 h-3.5" />
+                          <span className="flex items-center gap-1 font-medium">
+                            <FolderGit2 className="w-3 h-3" />
                             {finding.repository.owner}/{finding.repository.name}
                           </span>
                         )}
                         
-                        <span className="flex items-center gap-1.5">
-                          <Shield className="w-3.5 h-3.5" />
+                        <span className="flex items-center gap-1">
+                          <Shield className="w-3 h-3" />
                           Found {formatDistanceToNow(new Date(finding.createdAt))} ago
                         </span>
                       </div>

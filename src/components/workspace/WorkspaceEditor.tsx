@@ -323,61 +323,61 @@ export const WorkspaceEditor: React.FC = () => {
   return (
     <main className="flex-1 flex flex-col h-full overflow-hidden bg-background relative border-r border-border-subtle select-none min-w-[360px]">
       {/* Top Center Tabs */}
-      <div className="flex items-center justify-between bg-surface border-b border-border-subtle px-3 pt-1.5 gap-2 shrink-0 z-10 overflow-x-auto scrollbar-none">
+      <div className="flex items-center justify-between bg-surface border-b border-border-subtle px-2 pt-1 gap-1 shrink-0 z-10 overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-1">
           <button
             onClick={() => setActiveTab("code")}
-            className={`flex items-center gap-2 py-2 px-4 rounded-t-lg font-sans text-xs font-semibold tracking-tight transition-all border-t border-x ${
+            className={`flex items-center gap-1.5 py-1.5 px-3 rounded-t-md font-sans text-[11px] font-semibold tracking-tight transition-all border-t border-x ${
               activeTab === "code"
-                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs text-[13px]"
+                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs"
                 : "bg-surface-hover/50 text-muted-foreground border-transparent hover:text-foreground hover:bg-surface-hover"
             }`}
           >
-            <Code2 className={`w-4 h-4 ${activeTab === "code" ? "text-[var(--accent-info)]" : "text-muted-foreground"}`} />
-            <span className="truncate max-w-[220px] font-mono">{selectedFile?.split("/").pop() || "Source Editor"}</span>
+            <Code2 className={`w-3.5 h-3.5 ${activeTab === "code" ? "text-[var(--accent-info)]" : "text-muted-foreground"}`} />
+            <span className="truncate max-w-[200px] font-mono">{selectedFile?.split("/").pop() || "Source Editor"}</span>
           </button>
 
           <button
             onClick={() => setActiveTab("risk-map")}
-            className={`flex items-center gap-2 py-2 px-4 rounded-t-lg font-sans text-xs font-semibold tracking-tight transition-all border-t border-x ${
+            className={`flex items-center gap-1.5 py-1.5 px-3 rounded-t-md font-sans text-[11px] font-semibold tracking-tight transition-all border-t border-x ${
               activeTab === "risk-map"
-                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs text-[13px]"
+                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs"
                 : "bg-surface-hover/50 text-muted-foreground border-transparent hover:text-foreground hover:bg-surface-hover"
             }`}
           >
-            <Network className={`w-4 h-4 ${activeTab === "risk-map" ? "text-amber-400" : "text-muted-foreground"}`} />
+            <Network className={`w-3.5 h-3.5 ${activeTab === "risk-map" ? "text-amber-400" : "text-muted-foreground"}`} />
             <span>Repository Risk Map</span>
           </button>
         </div>
 
         {/* Live Context Telemetry Indicator */}
         {selectedFinding && activeTab === "code" && (
-          <div className="hidden xl:flex items-center gap-1.5 text-[11px] font-mono bg-red-500/10 text-red-400 px-2.5 py-0.5 rounded-full border border-red-500/20 mr-1 animate-pulse">
-            <Zap className="w-3 h-3" />
+          <div className="hidden xl:flex items-center gap-1 text-[9px] font-mono bg-red-500/10 text-red-400 px-2 py-0.5 rounded-full mr-1 animate-pulse">
+            <Zap className="w-2.5 h-2.5" />
             <span>Context Locked: L{selectedFinding.deterministic?.lineNumber || selectedFinding.lineNumber || 1}</span>
           </div>
         )}
       </div>
 
-      {/* BREADCRUMBS BAR (Synchronized with active Repository, Branch, and File context) */}
+      {/* BREADCRUMBS BAR */}
       {activeTab === "code" && selectedFile && (
-        <div className="h-8 bg-surface-active/30 border-b border-border-subtle px-3 flex items-center gap-1.5 text-xs font-mono text-muted-foreground shrink-0 overflow-x-auto scrollbar-none">
-          <div className="flex items-center gap-1.5 text-foreground/80 hover:text-foreground cursor-pointer transition-colors shrink-0">
-            <Layers className="w-3.5 h-3.5 text-[var(--accent-info)]" />
-            <span className="font-sans font-semibold">{selectedRepository?.name || "Repository"}</span>
-            <span className="text-[10px] bg-surface px-1 rounded text-muted-foreground">({selectedBranch?.name || "main"})</span>
+        <div className="h-6 bg-surface-active/30 border-b border-border-subtle px-2 flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground shrink-0 overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-1 text-foreground/80 hover:text-foreground cursor-pointer transition-colors shrink-0">
+            <Layers className="w-3 h-3 text-[var(--accent-info)]" />
+            <span className="font-sans font-medium">{selectedRepository?.name || "Repository"}</span>
+            <span className="text-[9px] bg-surface px-1 rounded text-muted-foreground">({selectedBranch?.name || "main"})</span>
           </div>
 
           {breadcrumbParts.map((part, idx) => {
             const isLast = idx === breadcrumbParts.length - 1;
             return (
               <React.Fragment key={idx}>
-                <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0" />
-                <div className={`flex items-center gap-1.5 shrink-0 ${isLast ? "text-foreground font-bold" : "hover:text-foreground transition-colors"}`}>
+                <ChevronRight className="w-3 h-3 text-muted-foreground/60 shrink-0" />
+                <div className={`flex items-center gap-1 shrink-0 ${isLast ? "text-foreground font-semibold" : "hover:text-foreground transition-colors"}`}>
                   {isLast ? (
-                    <FileCode className="w-3.5 h-3.5 text-[var(--accent-info)]" />
+                    <FileCode className="w-3 h-3 text-[var(--accent-info)]" />
                   ) : (
-                    <Folder className="w-3.5 h-3.5 text-amber-400/80" />
+                    <Folder className="w-3 h-3 text-amber-400/80" />
                   )}
                   <span>{part}</span>
                 </div>
@@ -392,14 +392,17 @@ export const WorkspaceEditor: React.FC = () => {
         {activeTab === "code" ? (
           !selectedFile ? (
             /* CONTEXTUAL EMPTY STATE */
-            <div className="flex-1 flex flex-col items-center justify-center h-full bg-background gap-3 text-xs font-mono text-muted-foreground p-8 text-center select-none">
-              <div className="w-12 h-12 rounded-full bg-surface-active text-[var(--accent-info)] flex items-center justify-center border border-border-subtle mb-1">
+            <div className="flex-1 flex flex-col items-center justify-center h-full bg-background gap-4 text-[11px] font-mono text-muted-foreground p-8 text-center select-none opacity-60 hover:opacity-100 transition-opacity duration-500">
+              <div className="w-16 h-16 rounded-full bg-[var(--accent-info)]/5 text-[var(--accent-info)] flex items-center justify-center border border-[var(--accent-info)]/10 shadow-lg relative">
+                <div className="absolute inset-0 rounded-full border border-[var(--accent-info)]/20 animate-ping opacity-20"></div>
                 <Code2 className="w-6 h-6" />
               </div>
-              <span className="text-sm font-sans font-bold text-foreground">Select a file or vulnerability finding.</span>
-              <span className="text-muted-foreground max-w-sm">
-                Browse the tree on the left, click an exploit in the Problems panel below, or press <kbd className="bg-surface px-1.5 py-0.5 rounded text-[10px] font-bold border border-border-subtle">⌘K</kbd> to open any target module.
-              </span>
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-sans font-medium text-foreground tracking-tight">Ready for analysis</span>
+                <span className="text-muted-foreground/80 max-w-[240px]">
+                  Select a file from the explorer or a vulnerability from the panel.
+                </span>
+              </div>
             </div>
           ) : isFileLoading ? (
             <div className="flex-1 flex flex-col items-center justify-center h-full bg-background gap-3 text-xs font-mono text-muted-foreground">

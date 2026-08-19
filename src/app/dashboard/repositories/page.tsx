@@ -76,7 +76,7 @@ export default function RepositoriesPage() {
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
                 placeholder="Search repositories..." 
-                className="pl-9 bg-background/50"
+                className="pl-9 bg-background/50 h-9 text-sm"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -110,24 +110,24 @@ export default function RepositoriesPage() {
           ) : (
             <div className="grid gap-4">
               {filteredRepos.map((repo) => (
-                <div key={repo.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-border-subtle bg-background/50 hover:bg-surface-hover hover:border-primary/30 transition-all group">
-                  <div className="flex items-start sm:items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                      <FolderGit2 className="w-5 h-5 text-primary" />
+                <div key={repo.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl border border-border-subtle bg-background/50 hover:bg-surface-hover hover:border-primary/30 transition-all group shadow-sm">
+                  <div className="flex items-start sm:items-center gap-3.5">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <FolderGit2 className="w-4 h-4 text-primary" />
                     </div>
                     <div>
-                      <Link href={Routes.repository(repo.id)} className="font-semibold text-base hover:text-primary transition-colors flex items-center gap-2">
+                      <Link href={Routes.repository(repo.id)} className="font-semibold text-sm hover:text-primary transition-colors flex items-center gap-2 tracking-tight">
                         {repo.owner}/{repo.name}
                       </Link>
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-1">
-                        <span className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground mt-0.5">
+                        <span className="flex items-center gap-1 font-mono">
                           <GitBranch className="w-3 h-3" />
                           {repo.defaultBranch || "main"}
                         </span>
                         {repo.lastScanAt && (
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3" />
-                            Last scanned {formatDistanceToNow(new Date(repo.lastScanAt))} ago
+                            {formatDistanceToNow(new Date(repo.lastScanAt))} ago
                           </span>
                         )}
                         <span className="flex items-center gap-1">
@@ -138,7 +138,7 @@ export default function RepositoriesPage() {
                     </div>
                   </div>
                   
-                  <div className="mt-4 sm:mt-0 flex items-center gap-4 sm:justify-end">
+                  <div className="mt-3 sm:mt-0 flex items-center gap-3 sm:justify-end">
                     <div className="flex items-center gap-2 mr-2">
                       <Badge variant="outline" className="bg-surface font-mono text-xs px-2">
                         {repo.findingsCount || 0} Findings

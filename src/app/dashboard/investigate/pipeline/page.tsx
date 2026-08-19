@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
 import { Routes } from "@/lib/routes";
 import { 
-  Shield, Loader2, CheckCircle2, Clock, XCircle, 
+  Shield, Loader2, CheckCircle2, Clock, XCircle, ArrowLeft,
   Terminal, Server, FileSearch, BrainCircuit, Activity,
   Music, Volume2, VolumeX, Gamepad2, Sparkles, Award, Flame, Zap
 } from "lucide-react";
@@ -75,7 +76,7 @@ export default function PipelineProgressPage() {
   const [elapsed, setElapsed] = useState(0);
   const [logs, setLogs] = useState<{timestamp: string, msg: string}[]>([]);
   const [isCancelled, setIsCancelled] = useState(false);
-  const [activeTab, setActiveTab] = useState<"logs" | "arcade">("logs");
+  const [autoScroll, setAutoScroll] = useState(true);
 
   // Arcade State
   const [quizIdx, setQuizIdx] = useState(0);
@@ -135,12 +136,15 @@ export default function PipelineProgressPage() {
     if (isCancelled) return;
 
     let timeout: NodeJS.Timeout;
+    let isActive = true;
     
     const addLog = (msg: string) => {
+      if (!isActive) return;
       setLogs(prev => [...prev, { timestamp: new Date().toISOString().split('T')[1].slice(0, -1), msg }]);
     };
 
     const advanceStage = (idx: number) => {
+      if (!isActive) return;
       setCurrentStageIdx(idx);
       
       if (idx === 0) {
@@ -187,6 +191,7 @@ export default function PipelineProgressPage() {
         addLog("[PIPELINE] Verifying backend execution completion and syncing canonical findings...");
         
         const checkStatus = async () => {
+          if (!isActive) return;
           let invId = searchParams.get("investigationId");
           if (!invId) {
             try {
@@ -199,6 +204,8 @@ export default function PipelineProgressPage() {
               }
             } catch (_) {}
           }
+
+          if (!isActive) return;
 
           if (invId) {
             try {
@@ -214,6 +221,8 @@ export default function PipelineProgressPage() {
                 }
               }
             } catch (_) {}
+            
+            if (!isActive) return;
             timeout = setTimeout(checkStatus, 3000);
           } else {
             router.push(Routes.investigations());
@@ -226,14 +235,21 @@ export default function PipelineProgressPage() {
 
     advanceStage(0);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      isActive = false;
+      clearTimeout(timeout);
+    };
   }, [isCancelled, repoId, router, searchParams]);
 
   useEffect(() => {
-    if (activeTab === "logs" && logsEndRef.current) {
-      logsEndRef.current.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [logs, activeTab]);
+    // Auto-scroll removed per user request
+  }, [logs, autoScroll]);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+    const isAtBottom = Math.abs(scrollHeight - scrollTop - clientHeight) < 50;
+    setAutoScroll(isAtBottom);
+  };
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -316,15 +332,30 @@ export default function PipelineProgressPage() {
             </div>
           </div>
 
-          <Button 
-            variant="destructive" 
-            size="sm" 
-            onClick={() => setIsCancelled(true)}
-            disabled={isCancelled}
-            className="rounded-xl shadow-sm"
-          >
-            <XCircle className="w-4 h-4 mr-1.5" /> Abort
-          </Button>
+          {isCancelled ? (
+            <Button 
+              variant="default"
+              size="sm"
+              onClick={() => router.push(Routes.investigations())}
+              className="rounded-xl shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground animate-in zoom-in slide-in-from-bottom-2 duration-500 relative group overflow-hidden"
+            >
+              <div className="flex items-center gap-2 relative z-10 animate-pulse">
+                <ArrowLeft className="w-4 h-4" /> Return to Dashboard
+              </div>
+            </Button>
+          ) : (
+            <Button 
+              variant="destructive" 
+              size="sm" 
+              onClick={() => {
+                setIsCancelled(true);
+                setLogs(prev => [...prev, { timestamp: new Date().toISOString().split('T')[1].slice(0, -1), msg: "[SYSTEM] PIPELINE ABORTED BY USER. ALL ENGINES HALTED." }]);
+              }}
+              className="rounded-xl shadow-sm"
+            >
+              <XCircle className="w-4 h-4 mr-1.5" /> Abort
+            </Button>
+          )}
         </div>
       </div>
 
@@ -332,14 +363,22 @@ export default function PipelineProgressPage() {
       <div className="space-y-2 bg-surface/50 p-4 rounded-2xl border border-border-subtle">
         <div className="flex justify-between text-xs font-mono">
           <span className="text-muted-foreground flex items-center gap-2">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-            Pipeline Engine Activity: <strong className="text-foreground">{STAGES[currentStageIdx]?.label || 'Analyzing'}</strong>
+            {isCancelled ? (
+              <XCircle className="w-3.5 h-3.5 text-red-500" />
+            ) : (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+            )}
+            Pipeline Engine Activity: <strong className={isCancelled ? "text-red-500" : "text-foreground"}>
+              {isCancelled ? 'ABORTED' : STAGES[currentStageIdx]?.label || 'Analyzing'}
+            </strong>
           </span>
-          <span className="text-primary font-bold">{progressPercent}% Completed</span>
+          <span className={isCancelled ? "text-red-500 font-bold" : "text-primary font-bold"}>
+            {isCancelled ? 'HALTED' : `${progressPercent}% Completed`}
+          </span>
         </div>
         <div className="w-full bg-background rounded-full h-2.5 overflow-hidden border border-border-subtle">
           <div 
-            className="bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-500 h-2.5 rounded-full transition-all duration-700 ease-out shadow-[0_0_12px_rgba(99,102,241,0.6)]"
+            className={isCancelled ? "bg-red-500 h-2.5 rounded-full transition-all duration-700 ease-out shadow-[0_0_12px_rgba(239,68,68,0.6)]" : "bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-500 h-2.5 rounded-full transition-all duration-700 ease-out shadow-[0_0_12px_rgba(99,102,241,0.6)]"}
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -392,7 +431,7 @@ export default function PipelineProgressPage() {
           </div>
         </Card>
 
-        {/* Interactive Main Panel (8 cols): Logs + Entertainment Arcade */}
+        {/* Interactive Main Panel (8 cols): Logs */}
         <Card 
           className="col-span-1 lg:col-span-8 border-border-subtle flex flex-col h-[750px] rounded-2xl overflow-hidden shadow-xl"
           style={{ backgroundColor: '#18181b' }}
@@ -402,21 +441,134 @@ export default function PipelineProgressPage() {
           <div className="px-4 py-3 border-b border-[#27272a] flex items-center justify-between bg-[#202024]">
             <div className="flex items-center gap-2">
               <button 
-                onClick={() => setActiveTab("logs")}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all duration-200 ${activeTab === "logs" ? 'bg-primary text-primary-foreground font-bold shadow-sm' : 'text-[#a1a1aa] hover:bg-white/5 hover:text-white'}`}
+                className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all duration-200 bg-primary text-primary-foreground font-bold shadow-sm"
               >
                 <Terminal className="w-3.5 h-3.5" />
                 <span>Execution Stream</span>
               </button>
               
-              <button 
-                onClick={() => setActiveTab("arcade")}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all duration-200 ${activeTab === "arcade" ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold shadow-md shadow-purple-500/20' : 'text-[#a1a1aa] hover:bg-white/5 hover:text-white'}`}
-              >
-                <Gamepad2 className="w-3.5 h-3.5 text-purple-400" />
-                <span>🎮 Cyber Arcade Trivia</span>
-                <Badge className="ml-1 px-1.5 py-0 text-[9px] bg-purple-500/20 text-purple-300 border border-purple-500/30">PLAY WHILE WAITING</Badge>
-              </button>
+              <Dialog>
+                <DialogTrigger 
+                  className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all duration-200 text-[#a1a1aa] hover:bg-white/5 hover:text-white"
+                >
+                  <Gamepad2 className="w-3.5 h-3.5 text-purple-400" />
+                  <span>🎮 Cyber Arcade Trivia</span>
+                  <Badge className="ml-1 px-1.5 py-0 text-[9px] bg-purple-500/20 text-purple-300 border border-purple-500/30">PLAY WHILE WAITING</Badge>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[700px] bg-gradient-to-b from-[#18181b] via-[#151518] to-[#0f0f12] text-white border-[#3f3f46] p-0 overflow-hidden shadow-2xl">
+                  <DialogTitle className="sr-only">Cyber Arcade</DialogTitle>
+                  <div className="flex-1 overflow-y-auto p-6 flex flex-col justify-between max-h-[80vh]">
+                    
+                    {/* Arcade scoreboard */}
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#27272a]">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 bg-purple-500/10 rounded-xl border border-purple-500/20">
+                          <Sparkles className="w-6 h-6 text-purple-400 animate-pulse" />
+                        </div>
+                        <div>
+                          <h4 className="font-heading font-bold text-base text-white flex items-center gap-2">
+                            Hacker IQ Test & Cyber Trivia
+                          </h4>
+                          <p className="text-xs text-[#a1a1aa] font-mono">Test your security instincts while our engines scan your target</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-4 bg-[#202024] px-4 py-2 rounded-xl border border-[#3f3f46]">
+                        <div className="flex items-center gap-2">
+                          <Award className="w-4 h-4 text-amber-400" />
+                          <span className="font-mono text-xs text-[#a1a1aa]">Score:</span>
+                          <span className="font-mono text-base font-bold text-amber-400">{score} XP</span>
+                        </div>
+                        <div className="h-6 w-px bg-[#3f3f46]" />
+                        <div className="flex items-center gap-2">
+                          <Flame className="w-4 h-4 text-orange-500" />
+                          <span className="font-mono text-xs text-[#a1a1aa]">Streak:</span>
+                          <span className="font-mono text-base font-bold text-orange-500">{streak}x</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quiz content */}
+                    <div className="my-auto py-6 max-w-2xl mx-auto w-full space-y-6">
+                      <div className="space-y-3">
+                        <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                          Question #{quizIdx + 1} of {CYBER_TRIVIA.length}
+                        </span>
+                        <h3 className="text-lg sm:text-xl font-bold leading-relaxed text-slate-100">
+                          {CYBER_TRIVIA[quizIdx].question}
+                        </h3>
+                      </div>
+
+                      {/* Options */}
+                      <div className="grid grid-cols-1 gap-3">
+                        {CYBER_TRIVIA[quizIdx].options.map((opt, oIndex) => {
+                          const isSelected = selectedOpt === oIndex;
+                          const isCorrect = oIndex === CYBER_TRIVIA[quizIdx].correct;
+                          let btnStyle = "bg-[#27272a]/60 hover:bg-[#27272a] text-[#e2e8f0] border-[#3f3f46]";
+                          
+                          if (selectedOpt !== null) {
+                            if (isCorrect) {
+                              btnStyle = "bg-emerald-950/80 border-emerald-500 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.2)] font-bold";
+                            } else if (isSelected && !isCorrect) {
+                              btnStyle = "bg-rose-950/80 border-rose-500 text-rose-300 font-bold";
+                            } else {
+                              btnStyle = "bg-[#18181b] opacity-50 text-[#64748b] border-[#27272a]";
+                            }
+                          }
+
+                          return (
+                            <button
+                              key={oIndex}
+                              onClick={() => handleSelectOption(oIndex)}
+                              disabled={selectedOpt !== null}
+                              className={`w-full p-4 rounded-xl border text-left transition-all duration-200 flex items-center justify-between text-sm sm:text-base ${btnStyle}`}
+                            >
+                              <span className="flex items-center gap-3">
+                                <span className="w-6 h-6 rounded-full bg-white/10 font-mono text-xs flex items-center justify-center font-bold shrink-0">
+                                  {String.fromCharCode(65 + oIndex)}
+                                </span>
+                                <span>{opt}</span>
+                              </span>
+                              {selectedOpt !== null && isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
+                              {selectedOpt !== null && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-rose-400 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Explanation badge after answer */}
+                      {showExplanation && (
+                        <div className="p-4 rounded-xl bg-[#202024] border border-purple-500/30 space-y-3 animate-in fade-in zoom-in-95 duration-200">
+                          <div className="flex items-center justify-between">
+                            <span className={`font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${selectedOpt === CYBER_TRIVIA[quizIdx].correct ? 'text-emerald-400' : 'text-rose-400'}`}>
+                              {selectedOpt === CYBER_TRIVIA[quizIdx].correct ? '✓ Correct Answer (+100 XP)' : '✗ Incorrect! Keep sharp.'}
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
+                            {CYBER_TRIVIA[quizIdx].explanation}
+                          </p>
+                          <div className="pt-2 flex justify-end">
+                            <Button 
+                              size="sm" 
+                              onClick={nextQuestion}
+                              className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-mono text-xs px-5 py-2 rounded-lg shadow-md"
+                            >
+                              Next Challenge →
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-4 border-t border-[#27272a] flex items-center justify-between text-[11px] text-[#71717a] font-mono">
+                      <span>💡 Tip: Click 'Cyber Beats: ON' for immersive synth soundtrack</span>
+                      <span className="flex items-center gap-1.5 text-emerald-400">
+                        <Zap className="w-3.5 h-3.5 fill-current" /> Security Engine Working
+                      </span>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
 
             <Badge variant="outline" className="hidden sm:inline-flex text-[10px] uppercase font-mono tracking-wider bg-[#18181b] text-[#888] border-[#3f3f46]">
@@ -425,150 +577,43 @@ export default function PipelineProgressPage() {
           </div>
           
           {/* TAB 1: LOGS */}
-          {activeTab === "logs" && (
-            <div className="flex-1 overflow-y-auto p-5 font-mono text-xs sm:text-sm bg-[#121214] leading-relaxed">
-              {logs.map((log, i) => (
-                <div key={i} className="mb-2 hover:bg-white/[0.03] p-1.5 -mx-1.5 rounded transition-colors flex items-start border-l-2 border-transparent hover:border-primary/50">
-                  <span className="text-[#64748b] mr-4 shrink-0 font-bold">[{log.timestamp}]</span>
-                  <span className={
-                    log.msg.includes('[SEMGREP]') ? 'text-amber-400' :
-                    log.msg.includes('[EVIDENCE]') ? 'text-sky-400 font-semibold' :
-                    log.msg.includes('[AI]') ? 'text-purple-400 font-semibold' :
-                    log.msg.includes('[PIPELINE]') ? 'text-emerald-400 font-bold' :
-                    log.msg.includes('critical') ? 'text-rose-400 font-bold underline' :
-                    log.msg.includes('complete') ? 'text-emerald-400' :
-                    'text-[#e2e8f0]'
-                  }>
-                    {log.msg}
-                  </span>
-                </div>
-              ))}
-              {isCancelled && (
-                <div className="mt-6 text-rose-500 font-bold border-t border-[#333] pt-4 flex items-center gap-2">
-                  <XCircle className="w-4 h-4" /> [ABORT] Investigation sequence terminated by user command.
-                </div>
-              )}
-              <div ref={logsEndRef} />
-            </div>
-          )}
-
-          {/* TAB 2: CYBER ARCADE TRIVIA ENTERTAINMENT */}
-          {activeTab === "arcade" && (
-            <div className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-[#18181b] via-[#151518] to-[#0f0f12] flex flex-col justify-between text-white">
-              
-              {/* Arcade scoreboard */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#27272a]">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-purple-500/10 rounded-xl border border-purple-500/20">
-                    <Sparkles className="w-6 h-6 text-purple-400 animate-pulse" />
-                  </div>
-                  <div>
-                    <h4 className="font-heading font-bold text-base text-white flex items-center gap-2">
-                      Hacker IQ Test & Cyber Trivia
-                    </h4>
-                    <p className="text-xs text-[#a1a1aa] font-mono">Test your security instincts while our engines scan your target</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 bg-[#202024] px-4 py-2 rounded-xl border border-[#3f3f46]">
-                  <div className="flex items-center gap-2">
-                    <Award className="w-4 h-4 text-amber-400" />
-                    <span className="font-mono text-xs text-[#a1a1aa]">Score:</span>
-                    <span className="font-mono text-base font-bold text-amber-400">{score} XP</span>
-                  </div>
-                  <div className="h-6 w-px bg-[#3f3f46]" />
-                  <div className="flex items-center gap-2">
-                    <Flame className="w-4 h-4 text-orange-500" />
-                    <span className="font-mono text-xs text-[#a1a1aa]">Streak:</span>
-                    <span className="font-mono text-base font-bold text-orange-500">{streak}x</span>
-                  </div>
-                </div>
+          <div 
+            className="flex-1 overflow-y-auto p-5 font-mono text-xs sm:text-sm bg-[#121214] leading-relaxed relative"
+            onScroll={handleScroll}
+          >
+            {!autoScroll && (
+              <div className="sticky top-0 left-0 w-full flex justify-center z-10 p-2 pointer-events-none">
+                <Badge variant="secondary" className="opacity-80 pointer-events-auto cursor-pointer" onClick={() => setAutoScroll(true)}>
+                  Auto-scroll paused (Scroll to bottom to resume)
+                </Badge>
               </div>
-
-              {/* Quiz content */}
-              <div className="my-auto py-6 max-w-2xl mx-auto w-full space-y-6">
-                <div className="space-y-3">
-                  <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                    Question #{quizIdx + 1} of {CYBER_TRIVIA.length}
-                  </span>
-                  <h3 className="text-lg sm:text-xl font-bold leading-relaxed text-slate-100">
-                    {CYBER_TRIVIA[quizIdx].question}
-                  </h3>
-                </div>
-
-                {/* Options */}
-                <div className="grid grid-cols-1 gap-3">
-                  {CYBER_TRIVIA[quizIdx].options.map((opt, oIndex) => {
-                    const isSelected = selectedOpt === oIndex;
-                    const isCorrect = oIndex === CYBER_TRIVIA[quizIdx].correct;
-                    let btnStyle = "bg-[#27272a]/60 hover:bg-[#27272a] text-[#e2e8f0] border-[#3f3f46]";
-                    
-                    if (selectedOpt !== null) {
-                      if (isCorrect) {
-                        btnStyle = "bg-emerald-950/80 border-emerald-500 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.2)] font-bold";
-                      } else if (isSelected && !isCorrect) {
-                        btnStyle = "bg-rose-950/80 border-rose-500 text-rose-300 font-bold";
-                      } else {
-                        btnStyle = "bg-[#18181b] opacity-50 text-[#64748b] border-[#27272a]";
-                      }
-                    }
-
-                    return (
-                      <button
-                        key={oIndex}
-                        onClick={() => handleSelectOption(oIndex)}
-                        disabled={selectedOpt !== null}
-                        className={`w-full p-4 rounded-xl border text-left transition-all duration-200 flex items-center justify-between text-sm sm:text-base ${btnStyle}`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <span className="w-6 h-6 rounded-full bg-white/10 font-mono text-xs flex items-center justify-center font-bold shrink-0">
-                            {String.fromCharCode(65 + oIndex)}
-                          </span>
-                          <span>{opt}</span>
-                        </span>
-                        {selectedOpt !== null && isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
-                        {selectedOpt !== null && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-rose-400 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Explanation badge after answer */}
-                {showExplanation && (
-                  <div className="p-4 rounded-xl bg-[#202024] border border-purple-500/30 space-y-3 animate-in fade-in zoom-in-95 duration-200">
-                    <div className="flex items-center justify-between">
-                      <span className={`font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${selectedOpt === CYBER_TRIVIA[quizIdx].correct ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {selectedOpt === CYBER_TRIVIA[quizIdx].correct ? '✓ Correct Answer (+100 XP)' : '✗ Incorrect! Keep sharp.'}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-[#cbd5e1] leading-relaxed">
-                      {CYBER_TRIVIA[quizIdx].explanation}
-                    </p>
-                    <div className="pt-2 flex justify-end">
-                      <Button 
-                        size="sm" 
-                        onClick={nextQuestion}
-                        className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-mono text-xs px-5 py-2 rounded-lg shadow-md"
-                      >
-                        Next Challenge →
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-4 border-t border-[#27272a] flex items-center justify-between text-[11px] text-[#71717a] font-mono">
-                <span>💡 Tip: Click 'Cyber Beats: ON' above for immersive synth soundtrack</span>
-                <span className="flex items-center gap-1.5 text-emerald-400">
-                  <Zap className="w-3.5 h-3.5 fill-current" /> Security Engine Working
+            )}
+            {logs.map((log, i) => (
+              <div key={i} className="mb-2 hover:bg-white/[0.03] p-1.5 -mx-1.5 rounded transition-colors flex items-start border-l-2 border-transparent hover:border-primary/50">
+                <span className="text-[#64748b] mr-4 shrink-0 font-bold">[{log.timestamp}]</span>
+                <span className={
+                  log.msg.includes('[SEMGREP]') ? 'text-amber-400' :
+                  log.msg.includes('[EVIDENCE]') ? 'text-sky-400 font-semibold' :
+                  log.msg.includes('[AI]') ? 'text-purple-400 font-semibold' :
+                  log.msg.includes('[PIPELINE]') ? 'text-emerald-400 font-bold' :
+                  log.msg.includes('critical') ? 'text-rose-400 font-bold underline' :
+                  log.msg.includes('complete') ? 'text-emerald-400' :
+                  'text-[#e2e8f0]'
+                }>
+                  {log.msg}
                 </span>
               </div>
-            </div>
-          )}
+            ))}
+            {isCancelled && (
+              <div className="mt-6 text-rose-500 font-bold border-t border-[#333] pt-4 flex items-center gap-2">
+                <XCircle className="w-4 h-4" /> [ABORT] Investigation sequence terminated by user command.
+              </div>
+            )}
+            <div ref={logsEndRef} />
+          </div>
         </Card>
 
       </div>
     </div>
   );
 }
-
