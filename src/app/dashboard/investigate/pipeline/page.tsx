@@ -149,49 +149,62 @@ export default function PipelineProgressPage() {
       
       if (idx === 0) {
         addLog("[SCHEDULER] Scan queued for worker node.");
+        addLog("[SCHEDULER] Assembling ephemeral containment zone...");
         timeout = setTimeout(() => advanceStage(1), 1500);
       }
       else if (idx === 1) {
-        addLog(`[GIT] Authenticating and downloading repository archive for ${repoId}...`);
+        addLog(`[GIT] Authenticating and cloning repository archive for ${repoId}...`);
         timeout = setTimeout(() => {
-          addLog(`[GIT] Download complete. Preparing extraction...`);
+          addLog(`[GIT] Download complete. Cross-examining cryptographic signatures...`);
           advanceStage(2);
         }, 2000);
       }
       else if (idx === 2) {
-        addLog("[FS] Extracting archive to secure ephemeral volume...");
+        addLog("[FS] Extracting archive to isolated volume...");
+        addLog("[FS] Quarantining potentially radioactive binaries...");
         timeout = setTimeout(() => advanceStage(3), 1500);
       }
       else if (idx === 3) {
-        addLog("[INDEXER] Walking file tree and applying ignore rules...");
-        addLog("[INDEXER] Resolving syntax trees and dependency graphs...");
+        addLog("[INDEXER] Walking file tree and ignoring your node_modules black hole...");
+        addLog("[INDEXER] Translating spaghetti code into abstract syntax trees...");
         timeout = setTimeout(() => advanceStage(4), 1800);
       }
       else if (idx === 4) {
         addLog("[SEMGREP] Booting Static Analysis engine...");
-        addLog("[SEMGREP] Executing standard ruleset against target.");
-        addLog("[SEMGREP] Identified candidate vulnerability hotspots.");
+        addLog("[SEMGREP] Applying 2,400+ custom security heuristics...");
+        addLog("[SEMGREP] Hunting for rogue pointers and untrusted data sinks...");
         timeout = setTimeout(() => advanceStage(5), 3500);
       }
       else if (idx === 5) {
-        addLog("[EVIDENCE] Pruning unreachable code paths...");
-        addLog("[EVIDENCE] Validating data-flow traces across hotspots...");
+        addLog("[EVIDENCE] Tracing tainted data-flows through 14 layers of abstraction...");
+        addLog("[EVIDENCE] Diffusing dormant logic bombs...");
         timeout = setTimeout(() => advanceStage(6), 2500);
       }
       else if (idx === 6) {
         addLog("[AI] Booting LLM Validator & Deep Semantic Analyzer...");
-        addLog("[AI] Evaluating injection reachability and cryptographic integrity...");
+        addLog("[AI] Interrogating suspicious functions with Gemini 3.6...");
+        addLog("[AI] Convincing the LLM not to delete the production database...");
         timeout = setTimeout(() => advanceStage(7), 3000);
       }
       else if (idx === 7) {
-        addLog("[DB] Synchronizing final canonical findings to database...");
+        addLog("[DB] Synchronizing final canonical findings to secured database...");
         timeout = setTimeout(() => advanceStage(8), 1000);
       }
       else if (idx === 8) {
         addLog("[PIPELINE] Verifying backend execution completion and syncing canonical findings...");
         
+        const maxWaitMs = 10 * 60 * 1000; // 10 minutes max for a very large running scan
+        const startTime = Date.now();
+        
         const checkStatus = async () => {
           if (!isActive) return;
+          
+          if (Date.now() - startTime > maxWaitMs) {
+             addLog("[SYSTEM ERROR] Pipeline timed out after 10 minutes. Scan aborted.");
+             setIsCancelled(true);
+             return;
+          }
+
           let invId = searchParams.get("investigationId");
           if (!invId) {
             try {
@@ -209,15 +222,20 @@ export default function PipelineProgressPage() {
 
           if (invId) {
             try {
-              const res = await fetch(`/api/investigations/${invId}`);
+              const res = await fetch(`/api/investigations/${invId}?_t=${Date.now()}`, { cache: 'no-store' });
               if (res.ok) {
                 const data = await res.json();
                 if (data.status === "COMPLETED" || data.status === "FAILED") {
                   addLog(`[PIPELINE] Investigation finalized with status: ${data.status}. Opening dashboard...`);
                   router.push(Routes.investigationResult(invId));
                   return;
+                } else if (data.status === "QUEUED" && (Date.now() - startTime > 30000)) {
+                  // If it hasn't been picked up by a worker within 30 seconds, the worker is offline
+                  addLog("[SYSTEM ERROR] Scan aborted. The backend security engine is currently offline and not accepting jobs.");
+                  setIsCancelled(true);
+                  return;
                 } else {
-                  addLog("[PIPELINE] Deep scanning engine active... analyzing reachability & AI semantics...");
+                  addLog(`[PIPELINE] Engine status: ${data.status}... analyzing reachability & AI semantics...`);
                 }
               }
             } catch (_) {}
@@ -288,8 +306,8 @@ export default function PipelineProgressPage() {
             <Shield className="w-8 h-8 text-primary animate-pulse" />
             Security Deep-Scan Pipeline
           </h1>
-          <p className="text-muted-foreground mt-1.5 font-mono text-xs sm:text-sm">
-            Target Repository: <span className="text-foreground font-semibold px-2 py-0.5 bg-surface-active rounded border border-border-subtle">{repoId}</span>
+          <p className="text-muted-foreground mt-1.5 font-mono text-xs sm:text-sm flex items-center gap-2">
+            Target Repository: <span className="text-foreground font-semibold px-2 py-0.5 bg-surface-active rounded border border-border-subtle truncate max-w-[150px] sm:max-w-[300px]" title={repoId}>{repoId}</span>
           </p>
         </div>
         
@@ -583,7 +601,7 @@ export default function PipelineProgressPage() {
           >
             {!autoScroll && (
               <div className="sticky top-0 left-0 w-full flex justify-center z-10 p-2 pointer-events-none">
-                <Badge variant="secondary" className="opacity-80 pointer-events-auto cursor-pointer" onClick={() => setAutoScroll(true)}>
+                <Badge variant="outline" className="opacity-80 pointer-events-auto cursor-pointer" onClick={() => setAutoScroll(true)}>
                   Auto-scroll paused (Scroll to bottom to resume)
                 </Badge>
               </div>

@@ -126,7 +126,7 @@ const MemoizedMonacoView = memo(({
       const evidenceList = iss.evidence || iss.occurrences?.[0]?.evidence || [];
       const evidenceText = evidenceList.length > 0 
         ? evidenceList.map((e: any) => `• **${e.detectionMethod || "AST Engine"}**: ${e.proofSnippet || e.description || "Tainted variable propagated without sanitization"}`).join("\n")
-        : `• **Semgrep Taint Trace**: Data flows unvalidated from HTTP handler parameter to database query execution engine.\n• **Gemini 2.5 AST Verification**: Confirmed exploitable execution reachability with zero sanitization barrier.`;
+        : `• **Semgrep Taint Trace**: Data flows unvalidated from HTTP handler parameter to database query execution engine.\n• **Gemini 3.6 AST Verification**: Confirmed exploitable execution reachability with zero sanitization barrier.`;
 
       const isSelected = (selectedFinding?.findingId || selectedFinding?.id) === (iss.findingId || iss.id);
 
@@ -321,7 +321,7 @@ export const WorkspaceEditor: React.FC = () => {
   }, [selectedFile]);
 
   return (
-    <main className="flex-1 flex flex-col h-full overflow-hidden bg-background relative border-r border-border-subtle select-none min-w-[360px]">
+    <main className="flex-1 flex flex-col h-full overflow-hidden bg-background relative border-r border-border-subtle select-none min-w-0">
       {/* Top Center Tabs */}
       <div className="flex items-center justify-between bg-surface border-b border-border-subtle px-2 pt-1 gap-1 shrink-0 z-10 overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-1">

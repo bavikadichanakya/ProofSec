@@ -1,39 +1,82 @@
 "use client";
 
-import React, { useMemo, useCallback, memo } from "react";
+import React, { useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { useWorkspace } from "./WorkspaceContext";
-import { ShieldAlert, AlertTriangle, Bug, ArrowRight, ShieldCheck } from "lucide-react";
+import { ShieldAlert, AlertTriangle, Bug, ShieldCheck, FileCode } from "lucide-react";
+import { Handle, Position } from "@xyflow/react";
 
 const ReactFlow = dynamic(() => import("@xyflow/react").then((mod) => mod.ReactFlow), { ssr: false });
 const Background = dynamic(() => import("@xyflow/react").then((mod) => mod.Background), { ssr: false });
 const Controls = dynamic(() => import("@xyflow/react").then((mod) => mod.Controls), { ssr: false });
 import "@xyflow/react/dist/style.css";
 
-// Memoized interactive risk nodes synchronized with workspace selections
+// Custom Nodes
+const RepositoryNode = ({ data }: any) => (
+  <div className="bg-surface border-2 border-border px-5 py-3 rounded-xl shadow-lg flex items-center gap-3">
+    <div className="bg-primary/20 p-2 rounded-lg text-primary">
+      <ShieldCheck className="w-5 h-5" />
+    </div>
+    <div className="flex flex-col">
+      <span className="font-heading font-bold text-sm text-foreground">Active Workspace</span>
+      <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Root Repository</span>
+    </div>
+    <Handle type="source" position={Position.Bottom} className="w-2 h-2 !bg-border-subtle" />
+  </div>
+);
+
+const FileNode = ({ data }: any) => (
+  <div className="bg-background/80 backdrop-blur border-2 px-4 py-3 rounded-xl shadow-md min-w-[200px]" style={{ borderColor: data.borderColor }}>
+    <Handle type="target" position={Position.Top} className="w-2 h-2 !bg-border-subtle" />
+    <div className="flex items-center gap-2 mb-1">
+      <FileCode className="w-4 h-4 text-muted-foreground" />
+      <span className="font-mono font-bold text-xs text-foreground truncate">{data.fileName}</span>
+    </div>
+    <div className="text-[10px] font-mono uppercase text-muted-foreground">
+      {data.issueCount} Vulnerabilities
+    </div>
+    <Handle type="source" position={Position.Bottom} className="w-2 h-2 !bg-border-subtle" />
+  </div>
+);
+
+const FindingNode = ({ data }: any) => (
+  <div className={`bg-surface border-[1.5px] p-3 rounded-lg w-[260px] shadow-sm transition-all duration-300 ${data.isSelected ? 'shadow-[0_0_20px_rgba(255,255,255,0.15)] scale-[1.02] ring-2 ring-white border-white' : ''}`} style={{ borderColor: data.isSelected ? 'white' : data.leafColor }}>
+    <Handle type="target" position={Position.Top} className="w-2 h-2 !bg-border-subtle" />
+    <div className="flex flex-col gap-1.5 text-left">
+      <div className="flex items-center justify-between">
+        <span style={{ color: data.leafColor }} className="font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-sm bg-background/50">
+          {data.severityLabel}
+        </span>
+        <span className="text-[10px] font-mono text-muted-foreground bg-surface-active px-1.5 py-0.5 rounded-sm">Line {data.line}</span>
+      </div>
+      <p className="text-xs font-sans font-medium leading-relaxed text-foreground/90 line-clamp-3 whitespace-normal break-words">
+        {data.title}
+      </p>
+    </div>
+  </div>
+);
+
+const nodeTypes = {
+  repository: RepositoryNode,
+  file: FileNode,
+  finding: FindingNode,
+};
+
 export const WorkspaceRiskMap: React.FC = () => {
   const { issues, selectFile, selectFinding, selectedFinding } = useWorkspace();
 
   const { nodes, edges } = useMemo(() => {
     if (!issues || issues.length === 0) {
       return {
-        nodes: [
-          {
-            id: "safe-node",
-            position: { x: 250, y: 150 },
-            data: { label: "🛡️ Repository Verified Secure - No Active Exploits Found" },
-            style: {
-              background: "#052e16",
-              color: "#4ade80",
-              border: "1px solid #16a34a",
-              padding: "16px",
-              borderRadius: "12px",
-              fontFamily: "var(--font-mono)",
-              fontSize: "13px",
-              fontWeight: "bold",
-            },
+        nodes: [{
+          id: "safe-node",
+          type: "default",
+          position: { x: 250, y: 150 },
+          data: { label: "🛡️ Repository Verified Secure - No Active Exploits Found" },
+          style: {
+            background: "#052e16", color: "#4ade80", border: "1px solid #16a34a", padding: "16px", borderRadius: "12px", fontFamily: "var(--font-mono)", fontSize: "13px", fontWeight: "bold",
           },
-        ],
+        }],
         edges: [],
       };
     }
@@ -41,25 +84,15 @@ export const WorkspaceRiskMap: React.FC = () => {
     const mapNodes: any[] = [];
     const mapEdges: any[] = [];
 
-    // Root repository node
+    // Root
     mapNodes.push({
       id: "repo-root",
-      position: { x: 300, y: 30 },
-      data: { label: "📁 Active Workspace Repository" },
-      style: {
-        background: "hsl(var(--surface))",
-        color: "hsl(var(--foreground))",
-        border: "2px solid hsl(var(--border))",
-        padding: "12px 20px",
-        borderRadius: "10px",
-        fontFamily: "var(--font-heading)",
-        fontWeight: "bold",
-        fontSize: "13px",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-      },
+      type: "repository",
+      position: { x: 400, y: 40 },
+      data: {},
     });
 
-    // Group findings by file
+    // Group findings
     const fileGroups: { [file: string]: any[] } = {};
     issues.forEach((iss) => {
       const file = iss.deterministic?.file || iss.filePath || "unknown";
@@ -68,88 +101,82 @@ export const WorkspaceRiskMap: React.FC = () => {
     });
 
     const fileKeys = Object.keys(fileGroups);
-    const spacingX = 320;
-    const startX = 300 - Math.floor((fileKeys.length - 1) / 2) * spacingX;
+    const leafSpacingX = 290;
+    const layoutData: any[] = [];
+    let currentX = 0;
 
-    fileKeys.forEach((file, fIdx) => {
-      const fileNodeId = `file-${fIdx}`;
+    // Calculate required widths and positions
+    fileKeys.forEach((file) => {
       const fileIssues = fileGroups[file];
-      const hasCritical = fileIssues.some((i) => (i.metadata?.severity || i.finding?.severity) === "CRITICAL");
-      const hasHigh = fileIssues.some((i) => (i.metadata?.severity || i.finding?.severity) === "HIGH");
+      const width = Math.max(1, fileIssues.length) * leafSpacingX;
+      layoutData.push({
+        file,
+        issues: fileIssues,
+        centerX: currentX + width / 2,
+        startX: currentX + leafSpacingX / 2,
+      });
+      currentX += width + 80; // 80px gap between different file groups
+    });
 
+    const totalWidth = currentX - 80;
+    const offsetX = -totalWidth / 2; // Center the entire graph around x=0
+
+    // Root Node
+    mapNodes.push({
+      id: "repo-root",
+      type: "repository",
+      position: { x: offsetX + totalWidth / 2 - 125, y: 0 }, // 125 is approx half width of root node
+      data: {},
+    });
+
+    layoutData.forEach((data, fIdx) => {
+      const fileNodeId = `file-${fIdx}`;
+      const hasCritical = data.issues.some((i: any) => (i.metadata?.severity || i.finding?.severity) === "CRITICAL");
+      const hasHigh = data.issues.some((i: any) => (i.metadata?.severity || i.finding?.severity) === "HIGH");
       const borderColor = hasCritical ? "#ef4444" : hasHigh ? "#f59e0b" : "#3b82f6";
-      const bgColor = hasCritical ? "rgba(239, 68, 68, 0.08)" : hasHigh ? "rgba(245, 158, 11, 0.08)" : "rgba(59, 130, 246, 0.08)";
 
+      // File Node
       mapNodes.push({
         id: fileNodeId,
-        position: { x: startX + fIdx * spacingX, y: 160 },
+        type: "file",
+        position: { x: offsetX + data.centerX - 100, y: 150 }, // 100 is approx half width of file node
         data: {
-          label: (
-            <div className="flex flex-col gap-1 text-left">
-              <span className="font-mono font-bold text-xs text-foreground truncate">📄 {file.split("/").pop()}</span>
-              <span className="text-[10px] font-mono uppercase text-muted-foreground">{fileIssues.length} Vulnerabilities Detected</span>
-            </div>
-          ),
-          filePath: file,
-          firstIssue: fileIssues[0],
-        },
-        style: {
-          background: bgColor,
-          border: `2px solid ${borderColor}`,
-          padding: "12px 14px",
-          borderRadius: "10px",
-          cursor: "pointer",
-          width: 250,
-          boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-          transition: "transform 0.2s ease",
+          fileName: data.file.split("/").pop(),
+          issueCount: data.issues.length,
+          borderColor,
+          filePath: data.file,
+          firstIssue: data.issues[0],
         },
       });
 
+      // Edge from Root to File
       mapEdges.push({
         id: `e-root-${fileNodeId}`,
         source: "repo-root",
         target: fileNodeId,
+        type: "smoothstep",
         animated: true,
         style: { stroke: borderColor, strokeWidth: 2 },
       });
 
-      // Individual finding leaf nodes under each file
-      fileIssues.forEach((iss, iIdx) => {
+      // Finding Nodes (Fanned out horizontally)
+      data.issues.forEach((iss: any, iIdx: number) => {
         const leafId = `leaf-${fIdx}-${iIdx}`;
         const sev = (iss.metadata?.severity || iss.finding?.severity || "MEDIUM").toUpperCase();
         const line = iss.deterministic?.lineNumber || iss.lineNumber || 1;
         const title = iss.metadata?.title || iss.finding?.title || "Security Vulnerability";
-
         const leafColor = sev === "CRITICAL" ? "#ef4444" : sev === "HIGH" ? "#f59e0b" : "#3b82f6";
         const isSelected = (selectedFinding?.findingId || selectedFinding?.id) === (iss.findingId || iss.id);
 
         mapNodes.push({
           id: leafId,
-          position: { x: startX + fIdx * spacingX + (iIdx % 2 === 0 ? -15 : 15), y: 290 + iIdx * 110 },
-          data: {
-            label: (
-              <div className="flex flex-col gap-1 text-left">
-                <div className="flex items-center justify-between">
-                  <span style={{ color: leafColor }} className="font-mono text-[10px] font-bold uppercase">
-                    {sev === "CRITICAL" ? "🔴 Critical" : sev === "HIGH" ? "🟠 High" : "🟡 Medium"}
-                  </span>
-                  <span className="text-[10px] font-mono text-muted-foreground">Line {line}</span>
-                </div>
-                <span className="text-xs font-semibold tracking-tight text-foreground truncate">{title}</span>
-              </div>
-            ),
-            issue: iss,
+          type: "finding",
+          position: { 
+            x: offsetX + data.startX + (iIdx * leafSpacingX) - 130, // 130 is exactly half of w-[260px]
+            y: 320 
           },
-          style: {
-            background: isSelected ? "hsl(var(--surface-active))" : "hsl(var(--background))",
-            border: isSelected ? `2px solid #ffffff` : `1.5px solid ${leafColor}`,
-            padding: "10px 12px",
-            borderRadius: "8px",
-            cursor: "pointer",
-            width: 230,
-            boxShadow: isSelected ? "0 0 16px rgba(255,255,255,0.25)" : "none",
-            transform: isSelected ? "scale(1.04)" : "scale(1)",
-            transition: "all 0.2s ease",
+          data: {
+            title, line, severityLabel: sev === "CRITICAL" ? "Critical" : sev === "HIGH" ? "High" : "Medium", leafColor, isSelected, issue: iss
           },
         });
 
@@ -157,6 +184,7 @@ export const WorkspaceRiskMap: React.FC = () => {
           id: `e-${fileNodeId}-${leafId}`,
           source: fileNodeId,
           target: leafId,
+          type: "smoothstep",
           style: { stroke: leafColor, strokeWidth: 1.5, strokeDasharray: isSelected ? "none" : "4" },
         });
       });
@@ -165,21 +193,15 @@ export const WorkspaceRiskMap: React.FC = () => {
     return { nodes: mapNodes, edges: mapEdges };
   }, [issues, selectedFinding]);
 
-  // Handle click on node to instantly synchronize Monaco, AI Panel, and selection
   const handleNodeClick = useCallback(
     (_: React.MouseEvent, node: any) => {
       if (node.data?.issue) {
-        // Clicked a finding node
         const iss = node.data.issue;
         const file = iss.deterministic?.file || iss.filePath;
         const line = iss.deterministic?.lineNumber || iss.lineNumber || 1;
-        if (file) {
-          selectFile(file, line, iss);
-        } else {
-          selectFinding(iss);
-        }
+        if (file) selectFile(file, line, iss);
+        else selectFinding(iss);
       } else if (node.data?.filePath) {
-        // Clicked a file group node
         const iss = node.data.firstIssue;
         const line = iss?.deterministic?.lineNumber || iss?.lineNumber || 1;
         selectFile(node.data.filePath, line, iss);
@@ -190,26 +212,20 @@ export const WorkspaceRiskMap: React.FC = () => {
 
   return (
     <div className="w-full h-full bg-background relative overflow-hidden">
-      <div className="absolute top-4 left-4 z-10 bg-surface/90 backdrop-blur border border-border-subtle p-3 rounded-xl shadow-lg pointer-events-none">
-        <h4 className="text-xs font-heading font-bold text-foreground flex items-center gap-1.5">
-          <span>🎯 Interactive Risk Map Synchronization</span>
-        </h4>
-        <p className="text-[11px] text-muted-foreground mt-0.5 max-w-xs">
-          Clicking any node instantly switches Monaco to the exact vulnerable file & line and opens the AI copilot explanation.
-        </p>
-      </div>
-
       <ReactFlow
         nodes={nodes}
         edges={edges}
+        nodeTypes={nodeTypes}
         onNodeClick={handleNodeClick}
         fitView
-        minZoom={0.2}
-        maxZoom={1.8}
-        defaultEdgeOptions={{ type: "smoothstep" }}
+        fitViewOptions={{ padding: 0.2 }}
+        minZoom={0.1}
+        maxZoom={1.5}
+        nodesDraggable={true}
+        nodesConnectable={false}
       >
-        <Background color="hsl(var(--border-subtle))" gap={20} />
-        <Controls className="bg-surface border border-border rounded-lg shadow-md overflow-hidden" />
+        <Background color="hsl(var(--border-subtle))" gap={24} size={2} />
+        <Controls className="bg-surface border border-border rounded-lg shadow-md overflow-hidden fill-foreground text-foreground" />
       </ReactFlow>
     </div>
   );

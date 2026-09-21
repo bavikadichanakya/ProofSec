@@ -23,6 +23,7 @@ import { GlobalSearch } from "@/components/ui/global-search";
 import MegaMenuNavbar from "@/components/ui/mega-menu-navbar";
 import StarryBackground from "@/components/ui/starry-background";
 import ConsentModal from "@/components/ui/consent-modal";
+import { usePathname } from "next/navigation";
 
 interface ClientDashboardLayoutProps {
   children: React.ReactNode;
@@ -122,6 +123,9 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
     </div>
   );
 
+  const pathname = usePathname();
+  const isInvestigationView = pathname?.includes("/investigate") || pathname?.includes("/results");
+
   return (
     <div className="flex flex-col h-screen text-foreground overflow-hidden selection:bg-surface-active relative">
       <StarryBackground />
@@ -138,7 +142,7 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
       <main className="flex-1 overflow-y-auto overflow-x-hidden relative flex flex-col">
         <GlobalSearch />
         <div className="absolute top-0 w-full h-[150px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none -z-10" />
-        <div className="p-4 sm:p-8 w-full flex-1 relative z-10">
+        <div className={`w-full flex-1 relative z-10 flex flex-col min-h-0 ${isInvestigationView ? 'p-0' : 'p-4 sm:p-8'}`}>
           {children}
         </div>
       </main>

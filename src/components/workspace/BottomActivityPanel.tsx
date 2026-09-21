@@ -22,12 +22,31 @@ import {
   Filter,
   X,
   History,
-  AlertCircle
+  AlertCircle,
+  Maximize2,
+  Minimize2,
+  CheckCircle,
+  Play,
+  StopCircle,
+  RefreshCw,
+  Copy,
+  Download,
+  Share2,
+  Trash2,
+  Shield,
+  Database,
+  Check,
+  Eye,
+  Lock,
+  Zap,
+  Cpu,
+  ChevronRight,
+  File
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-type PanelTab = "problems" | "timeline" | "pipeline" | "git" | "console";
+type PanelTab = "problems" | "pipeline" | "git" | "console";
 
 export const BottomActivityPanel: React.FC = () => {
   const { 
@@ -123,39 +142,48 @@ export const BottomActivityPanel: React.FC = () => {
 
   if (!isBottomPanelOpen) {
     return (
-      <footer className="h-8 bg-surface border-t border-border px-4 flex items-center justify-between text-xs font-mono text-muted-foreground shrink-0 select-none z-20 shadow-xs">
-        <div className="flex items-center gap-3">
+      <footer className="h-full w-full flex flex-col justify-center text-xs font-mono text-muted-foreground shrink-0 select-none transition-all duration-300">
+        <div className="h-full px-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <button 
+              onClick={() => { setActiveTab("problems"); setIsBottomPanelOpen(true); }}
+              className="flex items-center gap-2 hover:text-foreground hover:bg-surface-active/50 px-2 py-1 rounded transition-colors group"
+              title="Expand Problems Panel"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent-critical)] group-hover:animate-pulse" />
+              <span className="font-sans font-semibold">Problems <Badge variant="outline" className="ml-1 px-1 py-0 h-4 bg-background/50 border-border/50">{issues.length}</Badge></span>
+            </button>
+            <div className="w-px h-4 bg-border" />
+            <button 
+              onClick={() => { setActiveTab("pipeline"); setIsBottomPanelOpen(true); }}
+              className="flex items-center gap-2 hover:text-foreground hover:bg-surface-active/50 px-2 py-1 rounded transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="font-sans font-semibold">Pipeline <Badge variant="outline" className="ml-1 px-1 py-0 h-4 bg-background/50 border-emerald-500/30 text-emerald-400">{standardizedStages.length}</Badge></span>
+            </button>
+            <div className="w-px h-4 bg-border" />
+            <button 
+              onClick={() => { setActiveTab("console"); setIsBottomPanelOpen(true); }}
+              className="flex items-center gap-2 hover:text-foreground hover:bg-surface-active/50 px-2 py-1 rounded transition-colors"
+            >
+              <Terminal className="w-3.5 h-3.5 text-amber-400" />
+              <span className="font-sans font-semibold">Console Logs</span>
+            </button>
+          </div>
           <button 
-            onClick={() => { setActiveTab("problems"); setIsBottomPanelOpen(true); }}
-            className="flex items-center gap-1.5 hover:text-foreground transition-colors"
-            title="Click to expand Problems Table"
+            onClick={() => setIsBottomPanelOpen(true)}
+            className="flex items-center gap-1.5 hover:text-foreground bg-surface hover:bg-surface-hover border border-border-subtle px-3 py-1 rounded-full transition-all font-sans text-[10px] font-bold tracking-wider uppercase shadow-2xs group"
           >
-            <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent-critical)]" />
-            <span>Problems ({issues.length})</span>
-          </button>
-          <span className="text-border">|</span>
-          <button 
-            onClick={() => { setActiveTab("timeline"); setIsBottomPanelOpen(true); }}
-            className="flex items-center gap-1.5 hover:text-foreground transition-colors"
-          >
-            <Activity className="w-3.5 h-3.5 text-blue-400" />
-            <span>Pipeline: {standardizedStages.length} Stages Recorded</span>
+            <span>Expand</span>
+            <ChevronUp className="w-3.5 h-3.5 group-hover:-translate-y-0.5 transition-transform" />
           </button>
         </div>
-        <button 
-          onClick={() => setIsBottomPanelOpen(true)}
-          className="flex items-center gap-1 hover:text-foreground transition-colors font-sans text-xs font-bold"
-          title="Toggle bottom activity console"
-        >
-          <span>Expand Activity Engine</span>
-          <ChevronUp className="w-3.5 h-3.5" />
-        </button>
       </footer>
     );
   }
 
   return (
-    <footer className="h-64 bg-surface border-t border-border flex flex-col shrink-0 select-none overflow-hidden z-20 shadow-xl transition-all">
+    <div className="h-full w-full bg-surface flex flex-col shrink-0">
       {/* Panel Navigation Tabs */}
       <div className="h-9 bg-background border-b border-border-subtle px-3 flex items-center justify-between shrink-0 overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-1">
@@ -175,18 +203,6 @@ export const BottomActivityPanel: React.FC = () => {
           </button>
 
           <button
-            onClick={() => setActiveTab("timeline")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 ${
-              activeTab === "timeline"
-                ? "bg-surface text-foreground border-b-[var(--accent-info)] shadow-2xs"
-                : "text-muted-foreground border-b-transparent hover:text-foreground hover:bg-surface-hover/50"
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5 text-blue-400" />
-            <span>Timeline</span>
-          </button>
-
-          <button
             onClick={() => setActiveTab("pipeline")}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 ${
               activeTab === "pipeline"
@@ -195,7 +211,7 @@ export const BottomActivityPanel: React.FC = () => {
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Pipeline Diagnostics</span>
+            <span>Pipeline</span>
             <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-mono h-4 bg-background text-emerald-400 border-emerald-500/30">
               {standardizedStages.length}
             </Badge>
@@ -286,72 +302,65 @@ export const BottomActivityPanel: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="border border-border-subtle rounded-xl overflow-hidden bg-background shadow-xs">
-              <table className="w-full text-left border-collapse font-sans text-xs">
-                <thead>
-                  <tr className="bg-surface-active/30 text-muted-foreground border-b border-border-subtle text-[10px] font-bold uppercase tracking-wider">
-                    <th className="py-1.5 px-3 w-8 text-center">Sev</th>
-                    <th className="py-1.5 px-3">Vulnerability Title</th>
-                    <th className="py-1.5 px-3 w-48">Location</th>
-                    <th className="py-1.5 px-3 w-28">CWE</th>
-                    <th className="py-1.5 px-3 w-16 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle/50 font-sans">
-                  {filteredIssues.map((iss: any, idx: number) => {
-                    const isSelected = (selectedFinding?.findingId || selectedFinding?.id) === (iss.findingId || iss.id);
-                    const sev = iss.metadata?.severity || iss.finding?.severity || "HIGH";
-                    const title = iss.metadata?.title || iss.finding?.title || "Untrusted Parameter Propagation";
-                    const file = iss.deterministic?.file || iss.filePath || "/src/auth/login.ts";
-                    const line = iss.deterministic?.lineNumber || iss.lineNumber || 12;
-                    const cwe = iss.metadata?.cwe || iss.finding?.cweId || "CWE-89";
+            <div className="border border-border-subtle rounded-xl overflow-hidden bg-background shadow-xs h-full flex flex-col">
+              <div className="overflow-y-auto flex-1 divide-y divide-border-subtle/50 font-sans">
+                {filteredIssues.map((iss: any, idx: number) => {
+                  const isSelected = (selectedFinding?.findingId || selectedFinding?.id) === (iss.findingId || iss.id);
+                  const sev = iss.metadata?.severity || iss.finding?.severity || "HIGH";
+                  const title = iss.metadata?.title || iss.finding?.title || "Untrusted Parameter Propagation";
+                  const file = iss.deterministic?.file || iss.filePath || "/src/auth/login.ts";
+                  const line = iss.deterministic?.lineNumber || iss.lineNumber || 12;
+                  const cwe = iss.metadata?.cwe || iss.finding?.cweId || "CWE-89";
 
-                    return (
-                      <tr
-                        key={idx}
-                        onClick={() => selectFinding(iss)}
-                        className={`cursor-pointer transition-colors group ${
-                          isSelected 
-                            ? "bg-[var(--accent-info)]/5 text-foreground" 
-                            : "hover:bg-surface-hover/50 text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        <td className="py-1.5 px-3 text-center">
-                          <div className={`w-2 h-2 rounded-full mx-auto shadow-sm ${
-                            sev === "CRITICAL" ? "bg-[var(--accent-critical)] shadow-[var(--accent-critical)]" :
-                            sev === "HIGH" ? "bg-[var(--accent-warning)] shadow-[var(--accent-warning)]" :
-                            "bg-[var(--accent-info)] shadow-[var(--accent-info)]"
-                          }`} title={sev} />
-                        </td>
-                        <td className="py-1.5 px-3 font-medium text-[11px] truncate text-foreground/90 group-hover:text-[var(--accent-info)] transition-colors">
-                          {title}
-                        </td>
-                        <td className="py-1.5 px-3 font-mono text-[10px] text-muted-foreground flex items-center gap-1">
-                          <FileCode className="w-3 h-3 opacity-50 group-hover:opacity-100 shrink-0" />
-                          <span className="truncate max-w-[150px]" title={file}>{file.split("/").pop()}</span>
-                          <span className="text-amber-400/80 font-bold">:L{line}</span>
-                        </td>
-                        <td className="py-1.5 px-3 font-mono text-[10px]">
-                          <span className="text-muted-foreground/80">{cwe}</span>
-                        </td>
-                        <td className="py-1.5 px-3 text-right">
-                          <span className={`inline-flex items-center justify-center w-5 h-5 rounded transition-all ${
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => selectFinding(iss)}
+                      className={`cursor-pointer transition-colors group grid grid-cols-[40px_1fr] gap-4 items-start p-3 ${
+                        isSelected 
+                          ? "bg-[var(--accent-info)]/5 text-foreground" 
+                          : "hover:bg-surface-hover/50 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <div className="flex justify-center pt-1">
+                        <div className={`w-2.5 h-2.5 rounded-full shadow-sm ${
+                          sev === "CRITICAL" ? "bg-[var(--accent-critical)] shadow-[var(--accent-critical)]" :
+                          sev === "HIGH" ? "bg-[var(--accent-warning)] shadow-[var(--accent-warning)]" :
+                          "bg-[var(--accent-info)] shadow-[var(--accent-info)]"
+                        }`} title={sev} />
+                      </div>
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="font-medium text-xs text-foreground/90 group-hover:text-[var(--accent-info)] transition-colors break-words whitespace-normal text-pretty pr-4">
+                            {title}
+                          </div>
+                          <span className={`shrink-0 inline-flex items-center justify-center w-5 h-5 rounded transition-all ${
                             isSelected ? "bg-[var(--accent-info)] text-background shadow-xs" : "text-muted-foreground group-hover:bg-surface-active group-hover:text-foreground"
                           }`}>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        </div>
+                        <div className="flex items-center gap-3 font-mono text-[10px]">
+                          <div className="flex items-center gap-1 text-muted-foreground bg-surface-active/50 px-1.5 py-0.5 rounded border border-border-subtle">
+                            <FileCode className="w-3 h-3 opacity-70" />
+                            <span className="truncate max-w-[200px]" title={file}>{file.split("/").pop()}</span>
+                            <span className="text-amber-400/80 font-bold">:L{line}</span>
+                          </div>
+                          <Badge variant="outline" className="text-[9px] bg-background">
+                            {cwe}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )
         )}
 
-        {/* TAB 2 & 3: TIMELINE / PIPELINE DIAGNOSTICS (Interactive Stages) */}
-        {(activeTab === "timeline" || activeTab === "pipeline") && (
+        {/* TAB 2: PIPELINE DIAGNOSTICS (Interactive Stages) */}
+        {activeTab === "pipeline" && (
           <div className="h-full flex flex-col md:flex-row gap-4">
             {/* Stage Selector Column */}
             <div className="w-full md:w-80 border border-border-subtle rounded-xl p-2.5 bg-background overflow-y-auto flex flex-col gap-1.5 shrink-0">
@@ -559,6 +568,6 @@ export const BottomActivityPanel: React.FC = () => {
           </div>
         )}
       </div>
-    </footer>
+    </div>
   );
 };

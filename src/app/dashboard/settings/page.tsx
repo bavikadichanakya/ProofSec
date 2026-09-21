@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useTheme } from "next-themes";
 import { 
   User, 
   Bell, 
@@ -57,7 +56,6 @@ export default function SettingsPage() {
   const [avatarUrl, setAvatarUrl] = useState("");
 
   const [mounted, setMounted] = useState(false);
-  const { theme, setTheme } = useTheme();
 
   // Editor and appearance states (saved to localStorage)
   const [fontSize, setFontSize] = useState("14");
@@ -68,7 +66,7 @@ export default function SettingsPage() {
   const [autoSave, setAutoSave] = useState(false);
 
   // AI settings
-  const [geminiModel, setGeminiModel] = useState("Gemini 2.5 Flash");
+  const [geminiModel, setGeminiModel] = useState("Gemini 3.6 Flash");
   const [autoExplain, setAutoExplain] = useState(true);
   const [autoFix, setAutoFix] = useState(false);
 
@@ -196,7 +194,7 @@ export default function SettingsPage() {
   const handleDeleteAccount = async () => {
     const confirmation = prompt('Type "DELETE" to permanently erase your account and all associated data. This action is irreversible.');
     if (confirmation !== "DELETE") {
-      toast({ title: "Aborted", description: "Account deletion cancelled.", variant: "default" });
+      toast({ title: "Aborted", description: "Account deletion cancelled.", variant: "info" });
       return;
     }
     
@@ -290,14 +288,14 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex h-full w-full bg-background text-foreground overflow-hidden">
+    <div className="flex min-h-0 h-full w-full bg-background/60 backdrop-blur-md text-foreground overflow-hidden rounded-2xl border border-border/50 shadow-2xl ring-1 ring-white/5">
       {/* Settings Navigation Sidebar */}
-      <aside className="w-64 border-r border-border bg-surface/30 p-4 flex flex-col gap-2 shrink-0">
-        <h1 className="text-xl font-bold px-3 py-2 flex items-center gap-2 text-foreground">
+      <aside className="w-64 border-r border-border/50 bg-surface/40 p-6 flex flex-col gap-4 shrink-0 overflow-y-auto min-h-0">
+        <h1 className="text-2xl font-bold px-3 py-2 flex items-center gap-2 text-foreground">
           ⚙ Settings
         </h1>
-        <Separator className="my-2" />
-        <nav className="flex-1 space-y-1">
+        <Separator className="my-4" />
+        <nav className="flex-1 space-y-2">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -321,7 +319,7 @@ export default function SettingsPage() {
       </aside>
 
       {/* Main Content Pane */}
-      <main className="flex-1 overflow-y-auto p-8 max-w-5xl mx-auto space-y-8">
+      <main className="flex-1 overflow-y-auto p-8 max-w-5xl mx-auto space-y-8 min-h-0 w-full">
         {/* 1. MY ACCOUNT */}
         {activeTab === "account" && (
           <div className="space-y-6">
@@ -467,37 +465,7 @@ export default function SettingsPage() {
               <h2 className="text-2xl font-bold tracking-tight">Appearance & IDE Settings</h2>
               <p className="text-muted-foreground text-sm">Customize editor defaults, code inspection behavior, and visual themes.</p>
             </div>
-            <Separator />
             <div className="grid gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Interface Theme</CardTitle>
-                  <CardDescription>Select your general dashboard layout brightness and contrast preferences.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div 
-                      onClick={() => { setTheme("dark"); toast({ title: "Theme Set", description: "Dark Theme applied.", variant: "info" }); }}
-                      className={cn("border rounded-lg p-4 cursor-pointer font-medium text-center transition-all", theme === "dark" ? "border-primary bg-primary/5 text-foreground shadow-sm" : "border-border hover:bg-surface-hover text-muted-foreground")}
-                    >
-                      🌙 Dark Theme
-                    </div>
-                    <div 
-                      onClick={() => { setTheme("light"); toast({ title: "Theme Set", description: "Light Theme applied.", variant: "info" }); }}
-                      className={cn("border rounded-lg p-4 cursor-pointer font-medium text-center transition-all", theme === "light" ? "border-primary bg-primary/5 text-foreground shadow-sm" : "border-border hover:bg-surface-hover text-muted-foreground")}
-                    >
-                      ☀️ Light Theme
-                    </div>
-                    <div 
-                      onClick={() => { setTheme("system"); toast({ title: "Theme Set", description: "System Sync applied.", variant: "info" }); }}
-                      className={cn("border rounded-lg p-4 cursor-pointer font-medium text-center transition-all", theme === "system" ? "border-primary bg-primary/5 text-foreground shadow-sm" : "border-border hover:bg-surface-hover text-muted-foreground")}
-                    >
-                      💻 System Sync
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
               <Card>
                 <CardHeader>
                   <CardTitle>Monaco Editor Settings</CardTitle>
@@ -808,7 +776,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-border">
                   <span className="font-medium">AI Oracle Engine</span>
-                  <span className="text-muted-foreground">Google GenAI Gemini 2.5 Flash / Pro</span>
+                  <span className="text-muted-foreground">Google GenAI Gemini 3.6 Flash / Pro</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-border">
                   <span className="font-medium">Privacy & Security Policies</span>

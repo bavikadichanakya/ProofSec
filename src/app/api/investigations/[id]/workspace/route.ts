@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireInvestigationAccess } from "@/lib/auth/server";
+
+export const dynamic = "force-dynamic";
 import { createClient } from "@/lib/supabase/server";
-import { fetchGitHubAPI } from "@/lib/github/provider";
 
 interface FileNode {
   name: string;

@@ -5,9 +5,9 @@ import prisma from "@/lib/prisma";
 export async function GET(req: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { session }, error: authError } = await supabase.auth.getSession();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (authError || !session?.user) {
+    if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 
     const consent = await prisma.consentRecord.findFirst({
       where: {
-        userId: session.user.id,
+        userId: user.id,
         noticeVersion,
         withdrawnAt: null,
       },
@@ -37,9 +37,9 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { session }, error: authError } = await supabase.auth.getSession();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (authError || !session?.user) {
+    if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -50,12 +50,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    const ipAddress = req.headers.get("x-forwarded-for") || req.ip || null;
+    const ipAddress = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || null;
     const userAgent = req.headers.get("user-agent") || null;
 
     const consent = await prisma.consentRecord.create({
       data: {
-        userId: session.user.id,
+        userId: user.id,
         purpose,
         noticeVersion,
         language: language || "en",

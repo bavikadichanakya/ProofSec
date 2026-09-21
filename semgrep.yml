@@ -50,7 +50,6 @@ rules:
           - pattern: req.params
     pattern-sinks:
       - pattern: $EXEC(...)
-      - requires: EXEC_FUNCTION
     pattern-sanitizers:
       - pattern: $SANITIZE(...)
     message: "Untrusted input passed directly to an OS command execution sink."

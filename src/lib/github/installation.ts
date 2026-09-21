@@ -54,3 +54,26 @@ export async function getInstallationDetails(installationId: string) {
 
   return response.json();
 }
+
+/**
+ * Uninstalls the GitHub App for a given installation ID.
+ */
+export async function uninstallGitHubApp(installationId: string) {
+  const jwt = generateAppJWT();
+  
+  const response = await fetch(`${GITHUB_API_URL}/app/installations/${installationId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+      Accept: "application/vnd.github.v3+json",
+      "User-Agent": "ProofSec-XAI",
+    },
+  });
+
+  if (!response.ok) {
+    // 404 might mean it's already deleted
+    if (response.status === 404) return;
+    const errorBody = await response.text();
+    throw new Error(`Failed to uninstall GitHub App: ${response.status} ${response.statusText} - ${errorBody}`);
+  }
+}

@@ -43,7 +43,7 @@ ${messages.map((m: any) => `${m.role === 'user' ? 'Developer' : 'AI Assistant'}:
 `;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.6-flash",
       contents: fullContext,
       config: {
         systemInstruction: SYSTEM_PROMPT,

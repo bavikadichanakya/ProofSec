@@ -4,16 +4,16 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import prisma from "@/lib/prisma";
 import { uninstallGitHubApp } from "@/lib/github/installation";
 
-export async function POST(req: NextRequest) {
+export async function POST(_req: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { session }, error: authError } = await supabase.auth.getSession();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (authError || !session?.user) {
+    if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const userId = session.user.id;
+    const userId = user.id;
 
     // We must revoke GitHub app installations associated with this user
     // The user might be associated with organizations that have installations

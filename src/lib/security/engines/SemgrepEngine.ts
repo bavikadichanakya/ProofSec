@@ -56,7 +56,8 @@ export class SemgrepEngine implements SecurityEnginePlugin {
     ];
 
     if (semgrepConfigPath) {
-      args.splice(2, 0, "--config", semgrepConfigPath);
+      // Replace "auto" with our custom config path
+      args[2] = semgrepConfigPath;
       console.log(`[SemgrepEngine] Using custom config: ${semgrepConfigPath}`);
     }
 

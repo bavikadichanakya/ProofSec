@@ -12,7 +12,8 @@ export class GeminiProvider implements AIProvider {
     }
 
     private async openRouterFallback(prompt: string): Promise<string> {
-        const apiKey = process.env.OPENROUTER_API_KEY || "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";
+        const apiKey = process.env.OPENROUTER_API_KEY;
+        if (!apiKey) throw new Error("OPENROUTER_API_KEY is missing");
         const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
             method: "POST",
             headers: {
@@ -22,7 +23,8 @@ export class GeminiProvider implements AIProvider {
                 "X-Title": "ProofSec XAI"
             },
             body: JSON.stringify({
-                model: "google/gemini-2.5-flash",
+                model: "google/gemini-1.5-flash",
+                max_tokens: 8000,
                 messages: [{ role: "user", content: prompt }]
             })
         });
@@ -78,7 +80,7 @@ ${promptContext}
         let text = "";
         try {
             const response = await this.ai.models.generateContent({
-                model: "gemini-2.5-flash",
+                model: "gemini-3.6-flash",
                 contents: prompt,
                 config: {
                     responseMimeType: "application/json",
@@ -133,7 +135,7 @@ ${code}
             let text = "";
             try {
                 const response = await this.ai.models.generateContent({
-                    model: "gemini-2.5-flash",
+                    model: "gemini-3.6-flash",
                     contents: prompt,
                     config: {
                         responseMimeType: "application/json",

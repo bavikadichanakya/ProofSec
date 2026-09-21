@@ -50,16 +50,16 @@ const TreeNode = memo(({ node, depth = 0, searchQuery, severityFilter }: { node:
     return (
       <div
         onClick={() => selectFile(node.path, undefined, node.issues[0])}
-        style={{ paddingLeft: `${depth * 12 + 8}px` }}
-        className={`flex items-center justify-between py-1 px-2 rounded-md cursor-pointer font-mono text-[11px] transition-all duration-150 group select-none ${
+        style={{ paddingLeft: `${depth * 12 + 8}px`, paddingRight: '8px' }}
+        className={`flex items-center justify-between py-1 px-2 rounded-md cursor-pointer font-mono text-[11px] transition-all duration-150 group select-none w-max min-w-full ${
           isSelected 
             ? "bg-surface-active text-foreground font-semibold shadow-2xs border-l-2 border-[var(--accent-info)]" 
             : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
         }`}
       >
-        <div className="flex items-center gap-1.5 truncate mr-2">
+        <div className="flex items-center gap-1.5 whitespace-nowrap mr-4">
           <FileCode className={`w-3 h-3 shrink-0 transition-colors ${isSelected ? "text-[var(--accent-info)]" : "text-muted-foreground group-hover:text-foreground"}`} />
-          <span className="truncate tracking-tight">{node.name}</span>
+          <span className="tracking-tight">{node.name}</span>
         </div>
 
         {/* PROGRESSIVE DISCLOSURE: Display only the SINGLE highest severity badge to eliminate visual noise */}
@@ -87,14 +87,14 @@ const TreeNode = memo(({ node, depth = 0, searchQuery, severityFilter }: { node:
   }
 
   return (
-    <div className="my-0.5">
+    <div className="my-0.5 w-max min-w-full">
       <div
         onClick={() => setIsOpen(!isOpen)}
-        style={{ paddingLeft: `${depth * 12 + 4}px` }}
-        className="flex items-center justify-between py-1 px-2 rounded-md cursor-pointer text-muted-foreground hover:text-foreground hover:bg-surface-hover/60 transition-colors font-mono text-[11px] select-none group"
+        style={{ paddingLeft: `${depth * 12 + 4}px`, paddingRight: '8px' }}
+        className="flex items-center justify-between py-1 px-2 rounded-md cursor-pointer text-muted-foreground hover:text-foreground hover:bg-surface-hover/60 transition-colors font-mono text-[11px] select-none group w-full"
       >
-        <div className="flex items-center gap-1.5 truncate">
-          {isOpen ? <ChevronDown className="w-3 h-3 text-muted-foreground/70" /> : <ChevronRight className="w-3 h-3 text-muted-foreground/70" />}
+        <div className="flex items-center gap-1.5 whitespace-nowrap mr-4">
+          {isOpen ? <ChevronDown className="w-3 h-3 text-muted-foreground/70 shrink-0" /> : <ChevronRight className="w-3 h-3 text-muted-foreground/70 shrink-0" />}
           {isOpen ? <FolderOpen className="w-3 h-3 text-amber-400/90 shrink-0" /> : <Folder className="w-3 h-3 text-amber-400/80 shrink-0" />}
           <span className="font-sans font-medium text-[11px] tracking-tight">{node.name}</span>
         </div>
@@ -136,7 +136,7 @@ export const RepositoryExplorer: React.FC = () => {
 
   if (!isLeftPanelOpen) {
     return (
-      <aside className="w-12 bg-surface border-r border-border-subtle flex flex-col items-center py-3 gap-3 shrink-0 transition-all duration-200 z-10">
+      <aside className="w-full h-full bg-surface border-r border-border-subtle flex flex-col items-center py-3 gap-3 shrink-0 transition-all duration-200 z-10">
         <button 
           onClick={() => setIsLeftPanelOpen(true)} 
           className="p-2.5 rounded-lg hover:bg-surface-hover hover:text-foreground text-muted-foreground transition-colors shadow-2xs"
@@ -149,7 +149,7 @@ export const RepositoryExplorer: React.FC = () => {
   }
 
   return (
-    <aside className="w-[300px] bg-surface border-r border-border-subtle flex flex-col h-full shrink-0 select-none overflow-hidden transition-all duration-200 z-10">
+    <aside className="w-full bg-surface flex flex-col h-full shrink-0 select-none overflow-hidden transition-all duration-200 z-10">
       {/* Workspace Pane Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border-subtle bg-surface-active/20 shrink-0">
         <div className="flex items-center gap-1.5 truncate">
@@ -212,7 +212,7 @@ export const RepositoryExplorer: React.FC = () => {
       </div>
 
       {/* File Tree Viewport (Upper Section) */}
-      <div className="flex-1 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-border-subtle hover:scrollbar-thumb-border space-y-0.5">
+      <div className="flex-1 overflow-auto p-2 scrollbar-thin scrollbar-thumb-border-subtle hover:scrollbar-thumb-border space-y-0.5">
         {fileTree.length === 0 ? (
           <div className="py-8 text-center text-xs text-muted-foreground font-mono">
             No repository files loaded.

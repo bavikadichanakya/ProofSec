@@ -105,7 +105,7 @@ export default function ConfigureInvestigationPage() {
       
       if (res.ok || res.status === 202) {
         const data = await res.json();
-        router.push(Routes.investigatePipeline(data.repositoryId || repoId || owner, selectedBranch, data.investigationId));
+        router.push(Routes.investigatePipeline(data.repositoryId || repo || owner, selectedBranch, data.investigationId));
       } else {
         const err = await res.json();
         toast({ variant: "error", title: "Failed to start investigation", description: err.error || err.details || "Unknown error" });
@@ -155,7 +155,7 @@ export default function ConfigureInvestigationPage() {
                       <GitBranch className="w-4 h-4 text-muted-foreground" /> Target Branch
                     </label>
                       <select 
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         value={selectedBranch}
                         onChange={(e) => setSelectedBranch(e.target.value)}
                         disabled={branches.length === 0}
@@ -176,7 +176,7 @@ export default function ConfigureInvestigationPage() {
                       <GitCommit className="w-4 h-4 text-muted-foreground" /> Target Commit
                     </label>
                       <select 
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         value={selectedCommit}
                         onChange={(e) => setSelectedCommit(e.target.value)}
                         disabled={isLoadingCommits || commits.length === 0}
