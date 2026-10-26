@@ -256,6 +256,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Initial Workspace initialization
   useEffect(() => {
     let isSubscribed = true;
+    let pollTimeout: NodeJS.Timeout;
+
     async function loadWorkspace() {
       if (!investigationId) return;
       try {
@@ -263,28 +265,43 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (res.ok && isSubscribed) {
           const data = await res.json();
           const inv = data.investigation || {};
+          
           setInvestigation(inv);
-          setSelectedRepository(inv.repository || { name: "target-repo" });
-          setSelectedBranch(inv.branch || { name: "main" });
-          setSelectedCommit(inv.commit || { sha: "a8d3e9f220b" });
-          setFileTree(data.fileTree || []);
+          setSelectedRepository((prev: any) => prev || inv.repository || { name: "target-repo" });
+          setSelectedBranch((prev: any) => prev || inv.branch || { name: "main" });
+          setSelectedCommit((prev: any) => prev || inv.commit || { sha: "a8d3e9f220b" });
+          
+          // Only override fileTree if new data has elements (prevents flashing empty on transient errors)
+          setFileTree(prev => (data.fileTree?.length > prev.length ? data.fileTree : (prev.length > 0 ? prev : data.fileTree || [])));
+          
           setIssues(data.issues || []);
           setStages(data.stages || []);
           setTimeline(data.timeline || []);
           setMetrics(data.metrics || {});
 
-          // Default initial selection: do not auto-select a file right away
-          // so that the Problems table shows all vulnerabilities from the entire repo.
-          if (data.issues && data.issues.length > 0 && !selectedFinding) {
-            const sorted = [...data.issues].sort((a, b) => {
-              const sA = (a.metadata?.severity || a.finding?.severity) === "CRITICAL" ? 4 : 2;
-              const sB = (b.metadata?.severity || b.finding?.severity) === "CRITICAL" ? 4 : 2;
-              return sB - sA;
+          // Default initial selection if issues just arrived
+          // Note on `any` types: State objects here hold deeply nested, polymorphic JSON
+          // responses from Prisma/APIs (Findings, Commits, Occurrences). Fully typing these 
+          // on the frontend would require massive duplication of backend types and constant 
+          // syncing overhead. Explicit `any` is intentionally retained as the pragmatic choice.
+          if (data.issues && data.issues.length > 0) {
+            setSelectedFindingState((prev: any) => {
+              if (prev) return prev; // Keep existing selection
+              const sorted = [...data.issues].sort((a, b) => {
+                const sA = (a.metadata?.severity || a.finding?.severity) === "CRITICAL" ? 4 : 2;
+                const sB = (b.metadata?.severity || b.finding?.severity) === "CRITICAL" ? 4 : 2;
+                return sB - sA;
+              });
+              const first = sorted[0];
+              setSelectedOccurrence(first.occurrence || first.occurrences?.[0] || null);
+              setSelectedEvidence(first.evidence?.[0] || null);
+              return first;
             });
-            const first = sorted[0];
-            setSelectedFindingState(first);
-            setSelectedOccurrence(first.occurrence || first.occurrences?.[0] || null);
-            setSelectedEvidence(first.evidence?.[0] || null);
+          }
+
+          // Polling logic: if not completed or failed, poll again in 3 seconds
+          if (inv.status && !["COMPLETED", "FAILED"].includes(inv.status)) {
+            pollTimeout = setTimeout(loadWorkspace, 3000);
           }
         } else if (isSubscribed) {
           setError("Failed to initialize workspace data stream");
@@ -296,7 +313,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     }
     loadWorkspace();
-    return () => { isSubscribed = false; };
+    return () => { 
+      isSubscribed = false; 
+      clearTimeout(pollTimeout);
+    };
   }, [investigationId, fetchFileContent]);
 
   const value = useMemo<WorkspaceState>(() => ({

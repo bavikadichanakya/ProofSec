@@ -214,13 +214,13 @@ function QuickActionCard({ icon, title, description, href }: { icon: React.React
   return (
     <Link href={href}>
       <Card className="h-full border-border-subtle bg-surface/50 hover:bg-surface-hover hover:border-border cursor-pointer transition-all duration-[var(--animate-duration-card)] group hover:-translate-y-1 hover:shadow-md">
-        <CardContent className="p-5 flex items-start gap-4">
-          <div className="p-2.5 rounded-lg bg-background border border-border-subtle shadow-sm group-hover:text-primary transition-colors">
+        <CardContent className="p-4 flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-background border border-border-subtle shadow-sm group-hover:text-primary transition-colors">
             {icon}
           </div>
           <div>
             <h3 className="font-semibold text-sm tracking-tight">{title}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{description}</p>
           </div>
         </CardContent>
       </Card>
@@ -234,37 +234,37 @@ function RepositoryCard({ repo }: { repo: any }) {
   
   return (
     <Card className="flex flex-col border-border-subtle bg-surface/50 hover:border-border transition-colors shadow-sm group">
-      <CardHeader className="p-5 pb-4">
+      <CardHeader className="p-4 pb-3">
         <div className="flex justify-between items-start">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-md bg-background border border-border-subtle">
-              <Terminal className="w-4 h-4 text-foreground" />
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-md bg-background border border-border-subtle">
+              <Terminal className="w-3.5 h-3.5 text-foreground" />
             </div>
             <div>
               <Link href={Routes.repository(repo.id)}>
-                <h3 className="font-semibold tracking-tight text-[15px] group-hover:text-primary transition-colors cursor-pointer">{repo.name}</h3>
+                <h3 className="font-semibold tracking-tight text-sm group-hover:text-primary transition-colors cursor-pointer">{repo.name}</h3>
               </Link>
               <div className="flex items-center gap-2 mt-1">
                 {repo.isPrivate ? (
-                  <span className="flex items-center text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-surface-active text-muted-foreground border border-border-subtle"><Lock className="w-2.5 h-2.5 mr-1" /> Private</span>
+                  <span className="flex items-center text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-surface-active text-muted-foreground border border-border-subtle"><Lock className="w-2 h-2 mr-1" /> Private</span>
                 ) : (
-                  <span className="flex items-center text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-surface-active text-muted-foreground border border-border-subtle"><Globe className="w-2.5 h-2.5 mr-1" /> Public</span>
+                  <span className="flex items-center text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-surface-active text-muted-foreground border border-border-subtle"><Globe className="w-2 h-2 mr-1" /> Public</span>
                 )}
                 {repo.language && (
-                  <span className="text-[11px] font-medium text-muted-foreground flex items-center">
+                  <span className="text-[10px] font-medium text-muted-foreground flex items-center">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary/80 mr-1" /> {repo.language}
                   </span>
                 )}
               </div>
             </div>
           </div>
-          <Badge variant="outline" className={`font-mono ${dummyScore >= 90 ? 'text-[var(--accent-verified)] border-[var(--accent-verified)]/20 bg-[var(--accent-verified)]/5' : 'text-[var(--accent-warning)] border-[var(--accent-warning)]/20 bg-[var(--accent-warning)]/5'}`}>
+          <Badge variant="outline" className={`font-mono text-xs px-1.5 py-0 ${dummyScore >= 90 ? 'text-[var(--accent-verified)] border-[var(--accent-verified)]/20 bg-[var(--accent-verified)]/5' : 'text-[var(--accent-warning)] border-[var(--accent-warning)]/20 bg-[var(--accent-warning)]/5'}`}>
             {dummyScore}
           </Badge>
         </div>
       </CardHeader>
       
-      <CardContent className="p-5 pt-0 flex-1">
+      <CardContent className="p-4 pt-0 flex-1">
         <div className="flex items-center justify-between text-xs text-muted-foreground mb-4">
           <div className="flex items-center gap-1.5">
             <GitBranch className="w-3.5 h-3.5" /> 
@@ -293,21 +293,21 @@ function RepositoryCard({ repo }: { repo: any }) {
 
 function InvestigationRow({ id, repo, branch, commit, findings, status, time }: { id: string, repo: string, branch: string, commit: string, findings: { critical: number, high: number, total: number }, status: string, time: string }) {
   return (
-    <Link href={Routes.investigationResult(id)} className="group flex items-center justify-between p-4 bg-surface hover:bg-surface-hover transition-colors cursor-pointer block">
-      <div className="flex items-center gap-4 flex-1">
-        <div className="p-2 rounded-lg bg-background border border-border-subtle">
-          <Activity className="w-4 h-4 text-foreground" />
+    <Link href={Routes.investigationResult(id)} className="group flex items-center justify-between p-3.5 bg-surface hover:bg-surface-hover transition-colors cursor-pointer block">
+      <div className="flex items-center gap-3 flex-1">
+        <div className="p-1.5 rounded-md bg-background border border-border-subtle">
+          <Activity className="w-3.5 h-3.5 text-foreground" />
         </div>
         <div>
-          <h4 className="font-semibold tracking-tight text-[15px] group-hover:text-primary transition-colors">{repo}</h4>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+          <h4 className="font-semibold tracking-tight text-sm group-hover:text-primary transition-colors">{repo}</h4>
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
             <span className="flex items-center font-mono bg-surface-active px-1 py-0.5 rounded border border-border-subtle">
-              <GitBranch className="w-3 h-3 mr-1" /> {branch}
+              <GitBranch className="w-2.5 h-2.5 mr-1" /> {branch}
             </span>
             <span className="text-muted-foreground/50">•</span>
-            <span className="font-mono text-[11px]">{commit}</span>
+            <span className="font-mono">{commit}</span>
             <span className="text-muted-foreground/50">•</span>
-            <span className="flex items-center"><Clock className="w-3 h-3 mr-1" /> {time}</span>
+            <span className="flex items-center"><Clock className="w-2.5 h-2.5 mr-1" /> {time}</span>
           </div>
         </div>
       </div>

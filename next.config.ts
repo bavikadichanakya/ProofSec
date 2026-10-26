@@ -25,6 +25,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  outputFileTracingRoot: process.cwd(),
   async headers() {
     return [
       {

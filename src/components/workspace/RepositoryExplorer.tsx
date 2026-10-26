@@ -50,16 +50,16 @@ const TreeNode = memo(({ node, depth = 0, searchQuery, severityFilter }: { node:
     return (
       <div
         onClick={() => selectFile(node.path, undefined, node.issues[0])}
-        style={{ paddingLeft: `${depth * 16 + 12}px` }}
-        className={`flex items-center justify-between py-1.5 px-3 rounded-lg cursor-pointer font-mono text-xs transition-all duration-150 group select-none my-0.5 ${
+        style={{ paddingLeft: `${depth * 12 + 8}px`, paddingRight: '8px' }}
+        className={`flex items-center justify-between py-1 px-2 rounded-md cursor-pointer font-mono text-[11px] transition-all duration-150 group select-none w-max min-w-full ${
           isSelected 
             ? "bg-surface-active text-foreground font-semibold shadow-2xs border-l-2 border-[var(--accent-info)]" 
             : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
         }`}
       >
-        <div className="flex items-center gap-2 truncate mr-2">
-          <FileCode className={`w-3.5 h-3.5 shrink-0 transition-colors ${isSelected ? "text-[var(--accent-info)]" : "text-muted-foreground group-hover:text-foreground"}`} />
-          <span className="truncate tracking-tight">{node.name}</span>
+        <div className="flex items-center gap-1.5 whitespace-nowrap mr-4">
+          <FileCode className={`w-3 h-3 shrink-0 transition-colors ${isSelected ? "text-[var(--accent-info)]" : "text-muted-foreground group-hover:text-foreground"}`} />
+          <span className="tracking-tight">{node.name}</span>
         </div>
 
         {/* PROGRESSIVE DISCLOSURE: Display only the SINGLE highest severity badge to eliminate visual noise */}
@@ -87,16 +87,16 @@ const TreeNode = memo(({ node, depth = 0, searchQuery, severityFilter }: { node:
   }
 
   return (
-    <div className="my-0.5">
+    <div className="my-0.5 w-max min-w-full">
       <div
         onClick={() => setIsOpen(!isOpen)}
-        style={{ paddingLeft: `${depth * 16 + 8}px` }}
-        className="flex items-center justify-between py-1.5 px-3 rounded-lg cursor-pointer text-muted-foreground hover:text-foreground hover:bg-surface-hover/60 transition-colors font-mono text-xs select-none group"
+        style={{ paddingLeft: `${depth * 12 + 4}px`, paddingRight: '8px' }}
+        className="flex items-center justify-between py-1 px-2 rounded-md cursor-pointer text-muted-foreground hover:text-foreground hover:bg-surface-hover/60 transition-colors font-mono text-[11px] select-none group w-full"
       >
-        <div className="flex items-center gap-1.5 truncate">
-          {isOpen ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
-          {isOpen ? <FolderOpen className="w-4 h-4 text-amber-400/90 shrink-0" /> : <Folder className="w-4 h-4 text-amber-400/80 shrink-0" />}
-          <span className="font-sans font-medium text-[13px] tracking-tight">{node.name}</span>
+        <div className="flex items-center gap-1.5 whitespace-nowrap mr-4">
+          {isOpen ? <ChevronDown className="w-3 h-3 text-muted-foreground/70 shrink-0" /> : <ChevronRight className="w-3 h-3 text-muted-foreground/70 shrink-0" />}
+          {isOpen ? <FolderOpen className="w-3 h-3 text-amber-400/90 shrink-0" /> : <Folder className="w-3 h-3 text-amber-400/80 shrink-0" />}
+          <span className="font-sans font-medium text-[11px] tracking-tight">{node.name}</span>
         </div>
 
         {!isOpen && node.totalIssues > 0 && (
@@ -136,7 +136,7 @@ export const RepositoryExplorer: React.FC = () => {
 
   if (!isLeftPanelOpen) {
     return (
-      <aside className="w-12 bg-surface border-r border-border-subtle flex flex-col items-center py-3 gap-3 shrink-0 transition-all duration-200 z-10">
+      <aside className="w-full h-full bg-surface border-r border-border-subtle flex flex-col items-center py-3 gap-3 shrink-0 transition-all duration-200 z-10">
         <button 
           onClick={() => setIsLeftPanelOpen(true)} 
           className="p-2.5 rounded-lg hover:bg-surface-hover hover:text-foreground text-muted-foreground transition-colors shadow-2xs"
@@ -149,21 +149,21 @@ export const RepositoryExplorer: React.FC = () => {
   }
 
   return (
-    <aside className="w-[300px] bg-surface border-r border-border-subtle flex flex-col h-full shrink-0 select-none overflow-hidden transition-all duration-200 z-10">
+    <aside className="w-full bg-surface flex flex-col h-full shrink-0 select-none overflow-hidden transition-all duration-200 z-10">
       {/* Workspace Pane Header */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border-subtle bg-surface-active/20 shrink-0">
-        <div className="flex items-center gap-2 truncate">
-          <Layers className="w-4 h-4 text-[var(--accent-info)] shrink-0" />
-          <span className="text-xs font-heading font-bold uppercase tracking-wider text-foreground truncate">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border-subtle bg-surface-active/20 shrink-0">
+        <div className="flex items-center gap-1.5 truncate">
+          <Layers className="w-3.5 h-3.5 text-[var(--accent-info)] shrink-0" />
+          <span className="text-[11px] font-heading font-bold uppercase tracking-wider text-foreground truncate">
             Explorer
           </span>
         </div>
         <button 
           onClick={() => setIsLeftPanelOpen(false)} 
-          className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-hover rounded-md transition-colors"
+          className="p-1 text-muted-foreground hover:text-foreground hover:bg-surface-hover rounded transition-colors"
           title="Collapse Explorer"
         >
-          <PanelLeftClose className="w-4 h-4" />
+          <PanelLeftClose className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -212,7 +212,7 @@ export const RepositoryExplorer: React.FC = () => {
       </div>
 
       {/* File Tree Viewport (Upper Section) */}
-      <div className="flex-1 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-border-subtle hover:scrollbar-thumb-border space-y-0.5">
+      <div className="flex-1 overflow-auto p-2 scrollbar-thin scrollbar-thumb-border-subtle hover:scrollbar-thumb-border space-y-0.5">
         {fileTree.length === 0 ? (
           <div className="py-8 text-center text-xs text-muted-foreground font-mono">
             No repository files loaded.
@@ -224,53 +224,24 @@ export const RepositoryExplorer: React.FC = () => {
         )}
       </div>
 
-      {/* Selected File Details Pane (Lower Section) - Contextual Progressive Disclosure */}
+      {/* Selected File Details Pane (Lower Section) - Ultra Compact */}
       {selectedFileNode ? (
-        <div className="h-[220px] bg-background border-t border-border flex flex-col shrink-0 overflow-hidden shadow-inner">
-          {/* Header & Severity Breakdown */}
-          <div className="px-3 py-2 bg-surface border-b border-border-subtle flex flex-col gap-2 shrink-0">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-foreground truncate max-w-[200px]" title={selectedFileNode.path}>
-                📄 {selectedFileNode.name}
-              </span>
-              <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-surface-hover text-muted-foreground border border-border-subtle">
-                {selectedFileNode.totalIssues} {selectedFileNode.totalIssues === 1 ? "finding" : "findings"}
-              </span>
-            </div>
-            
-            <div className="grid grid-cols-4 gap-1">
-              <div className="flex flex-col items-center bg-background py-1 px-0.5 rounded border border-border-subtle">
-                <span className="text-[9px] text-muted-foreground uppercase font-bold">Crit</span>
-                <span className={`text-xs font-bold font-mono ${selectedFileNode.critical > 0 ? "text-[var(--accent-critical)]" : "text-muted-foreground"}`}>
-                  {selectedFileNode.critical}
-                </span>
-              </div>
-              <div className="flex flex-col items-center bg-background py-1 px-0.5 rounded border border-border-subtle">
-                <span className="text-[9px] text-muted-foreground uppercase font-bold">High</span>
-                <span className={`text-xs font-bold font-mono ${selectedFileNode.high > 0 ? "text-[var(--accent-warning)]" : "text-muted-foreground"}`}>
-                  {selectedFileNode.high}
-                </span>
-              </div>
-              <div className="flex flex-col items-center bg-background py-1 px-0.5 rounded border border-border-subtle">
-                <span className="text-[9px] text-muted-foreground uppercase font-bold">Med</span>
-                <span className={`text-xs font-bold font-mono ${selectedFileNode.medium > 0 ? "text-[var(--accent-info)]" : "text-muted-foreground"}`}>
-                  {selectedFileNode.medium}
-                </span>
-              </div>
-              <div className="flex flex-col items-center bg-background py-1 px-0.5 rounded border border-border-subtle">
-                <span className="text-[9px] text-muted-foreground uppercase font-bold">Low</span>
-                <span className={`text-xs font-bold font-mono ${selectedFileNode.low > 0 ? "text-emerald-400" : "text-muted-foreground"}`}>
-                  {selectedFileNode.low}
-                </span>
-              </div>
-            </div>
+        <div className="bg-background border-t border-border flex flex-col shrink-0 shadow-inner max-h-[160px]">
+          {/* Header */}
+          <div className="px-2 py-1.5 bg-surface border-b border-border-subtle flex items-center justify-between shrink-0">
+            <span className="font-mono text-[10px] font-bold text-foreground truncate max-w-[200px]" title={selectedFileNode.path}>
+              📄 {selectedFileNode.name}
+            </span>
+            <span className="text-[9px] font-mono font-bold uppercase px-1 py-0.5 rounded bg-surface-hover text-muted-foreground">
+              {selectedFileNode.totalIssues} {selectedFileNode.totalIssues === 1 ? "issue" : "issues"}
+            </span>
           </div>
 
           {/* Vulnerability Jump List */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1.5 scrollbar-thin">
+          <div className="flex-1 overflow-y-auto p-1 space-y-0.5 scrollbar-thin">
             {selectedFileNode.issues.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-xs text-emerald-400 font-mono gap-1.5">
-                <span>🛡️ No vulnerabilities in file</span>
+              <div className="flex items-center justify-center py-2 text-[10px] text-emerald-400 font-mono gap-1">
+                <span>🛡️ Clean file</span>
               </div>
             ) : (
               selectedFileNode.issues.map((iss: any, idx: number) => {
@@ -282,35 +253,25 @@ export const RepositoryExplorer: React.FC = () => {
                   <div
                     key={idx}
                     onClick={() => selectFile(selectedFile!, lineNo, iss)}
-                    className={`p-2 rounded-lg border flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                    className={`px-2 py-1 rounded flex items-center justify-between gap-1.5 cursor-pointer transition-all ${
                       isIssueSelected 
-                        ? "bg-surface-active border-[var(--accent-info)] shadow-sm text-foreground ring-1 ring-[var(--accent-info)]/20" 
-                        : "bg-surface hover:bg-surface-hover border-border-subtle text-muted-foreground hover:text-foreground"
+                        ? "bg-[var(--accent-info)]/10 text-foreground" 
+                        : "hover:bg-surface hover:text-foreground text-muted-foreground"
                     }`}
                   >
-                    <div className="flex flex-col overflow-hidden min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        {sev === "CRITICAL" ? <ShieldAlert className="w-3.5 h-3.5 text-[var(--accent-critical)] shrink-0" /> :
-                         sev === "HIGH" ? <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent-warning)] shrink-0" /> :
-                         <Bug className="w-3.5 h-3.5 text-[var(--accent-info)] shrink-0" />}
-                        <span className="text-[10px] font-mono font-bold uppercase text-muted-foreground">Line {lineNo}</span>
-                      </div>
-                      <span className="text-xs font-semibold tracking-tight truncate text-foreground mt-0.5">
-                        {iss.metadata?.title || iss.finding?.title || "Security Vulnerability"}
+                    <div className="flex items-center gap-1.5 overflow-hidden min-w-0">
+                      <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        sev === "CRITICAL" ? "bg-[var(--accent-critical)]" :
+                        sev === "HIGH" ? "bg-[var(--accent-warning)]" :
+                        "bg-[var(--accent-info)]"
+                      }`} />
+                      <span className="text-[10px] font-mono text-muted-foreground shrink-0">L{lineNo}</span>
+                      <span className="text-[10px] font-sans truncate font-medium text-foreground/80">
+                        {iss.metadata?.title || iss.finding?.title || "Vulnerability"}
                       </span>
                     </div>
 
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        selectFile(selectedFile!, lineNo, iss);
-                      }}
-                      className="px-2 py-1 bg-background hover:bg-foreground hover:text-background text-[11px] font-mono font-bold uppercase rounded border border-border-subtle shadow-2xs flex items-center gap-1 shrink-0 transition-colors"
-                      title={`Jump directly to line ${lineNo} in Monaco Editor`}
-                    >
-                      <span>Jump</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </button>
+                    <ArrowUpRight className="w-3 h-3 shrink-0 opacity-50 group-hover:opacity-100" />
                   </div>
                 );
               })
@@ -318,10 +279,9 @@ export const RepositoryExplorer: React.FC = () => {
           </div>
         </div>
       ) : (
-        /* Contextual Empty State (No file selected) */
-        <div className="p-4 border-t border-border-subtle bg-surface-active/10 text-center text-muted-foreground text-xs font-mono flex flex-col items-center justify-center gap-1.5 shrink-0 h-[120px]">
-          <Info className="w-4 h-4 text-[var(--accent-info)]" />
-          <span>Select a repository file to inspect vulnerability breakdowns & line jumps.</span>
+        /* Contextual Empty State */
+        <div className="p-2 border-t border-border-subtle bg-surface/50 text-center text-muted-foreground text-[10px] font-mono flex items-center justify-center shrink-0 h-10">
+          <span>Select file to inspect</span>
         </div>
       )}
     </aside>

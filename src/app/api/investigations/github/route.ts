@@ -1,17 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getZipballLink } from "@/lib/github/archive";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth/server";
 import crypto from "crypto";
-import fs from "fs/promises";
-import os from "os";
-import path from "path";
-import { WorkspaceManager } from "@/lib/security/orchestrator/WorkspaceManager";
-import { PipelineFactory } from "@/lib/security/orchestrator/PipelineFactory";
-import { TelemetryRecorder } from "@/lib/security/telemetry/TelemetryRecorder";
-import { AnalysisContext } from "@/lib/security/context/AnalysisContext";
-import { logger } from "@/lib/logger";
 
 // Deprecated sync pipeline removed
 
@@ -27,8 +18,12 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     console.log("[Backend] Parsed payload:", body);
-    let { owner, repo, branch, commitSha, repoId, repositoryId } = body;
+    const { owner: reqOwner, repo: reqRepo, branch: reqBranch, commitSha: reqCommitSha, repoId, repositoryId } = body;
     const targetRepoId = repositoryId || repoId;
+    let owner = reqOwner as string | undefined;
+    let repo = reqRepo as string | undefined;
+    let branch = reqBranch as string | undefined;
+    let commitSha = reqCommitSha as string | undefined;
     
     let repository = null;
     if (targetRepoId && targetRepoId !== "unknown") {
@@ -71,7 +66,7 @@ export async function POST(request: Request) {
 
       repository = await prisma.repository.create({
         data: {
-          owner, name: repo, projectId: project.id, organizationId: auth.organizationId
+          owner: owner!, name: repo, projectId: project.id, organizationId: auth.organizationId
         }
       });
     }

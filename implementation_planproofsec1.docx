@@ -1,0 +1,93 @@
+# DPDP Act 2023 Compliance Implementation
+
+This plan outlines the implementation of the DPDP Act compliance requirements based on the audit of the Prisma schema, external integrations (Supabase, GitHub, Gemini), and the explicit directives provided.
+
+## 1. Technical Audit Summary
+
+**Prisma Schema Personal Data Categories**:
+- `Profile`: email, username, fullName, avatarUrl, provider.
+- `OrganizationMember`: Role and association to organizations.
+- `Workflow`: Assignments linked to `Profile`.
+- `AuditEvent`: IP address, User Agent, actorId.
+
+**External Providers & Data Storage**:
+- **Supabase Auth**: Stores raw authentication metadata.
+- **GitHub**: Source of code, webhooks, and commit author data.
+- **Gemini**: Used for code analysis (does not directly process user PII, processes code snippets).
+- **Webhooks**: May dispatch scan events to external systems.
+
+## 2. Proposed Changes
+
+### Prisma Schema Updates
+#### [MODIFY] `prisma/schema.prisma`
+We need to add models to track consent and grievance records:
+```prisma
+model ConsentRecord {
+  id            String    @id @default(uuid())
+  userId        String
+  purpose       String
+  noticeVersion String
+  language      String
+  withdrawnAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Grievance {
+  id          String    @id @default(uuid())
+  userId      String
+  subject     String
+  message     String
+  status      String    @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+```
+*(We will also add the corresponding relations `consentRecords ConsentRecord[]` and `grievances Grievance[]` to the `Profile` model).*
+
+### Authentication Updates
+#### [MODIFY] `src/app/login/page.tsx`
+- Add a mandatory confirmation checkbox: "I am 18 years or older and consent to the processing of my personal data as per the Privacy Notice."
+- Hook this checkbox state into the form submission logic.
+
+### Settings UI: Privacy & Data Section
+#### [MODIFY] `src/app/dashboard/settings/page.tsx` (or new sub-component)
+- Add a dedicated "Privacy & Data" tab.
+- **Privacy Notice & Consent Status**: Display current consent status, version, and language.
+- **Data Export**: A button that calls `GET /api/user/export` to download a structured JSON.
+- **Withdraw Consent & Delete Account**: A controlled workflow that confirms the destructive action and calls `DELETE /api/user/delete`.
+- **Grievance Form**: Form to submit a grievance, displaying `GRIEVANCE_CONTACT_EMAIL` from environment variables.
+
+### Backend APIs
+#### [NEW] `src/app/api/user/export/route.ts`
+- Fetches all user data (Profile, OrgMembers, ConsentRecords, Grievances, AuditEvents, Workflows).
+- Returns a structured `application/json` payload.
+
+#### [NEW] `src/app/api/user/delete/route.ts`
+- Accepts account deletion request.
+- Validates the user.
+- Identifies data to delete vs. retain (e.g. AuditEvents might need anonymization rather than deletion, though currently they cascade. For now, we will rely on Supabase Admin API to delete the user which triggers the cascade, or carefully anonymize them if required by security).
+- Disconnects GitHub App installation if applicable.
+- Deletes the user via `@supabase/supabase-js` Admin API.
+
+#### [NEW] `src/app/api/user/consent/route.ts`
+- Allows recording and withdrawing consent.
+
+#### [NEW] `src/app/api/user/grievance/route.ts`
+- Submits grievances to the database.
+
+## User Review Required
+> [!IMPORTANT]
+> **Audit Log Retention vs. Deletion**: Currently, `AuditEvent` is set to `onDelete: Cascade`. If a user deletes their account, their audit logs will be deleted. For security tooling, audit logs are often retained for legal/security compliance. Should we modify `AuditEvent` to `onDelete: SetNull` (meaning we anonymize the actor but keep the log), or leave it as `Cascade`?
+
+> [!WARNING]
+> **Supabase Admin API**: Deleting a user fully requires the `service_role` key (to delete from Supabase Auth). I will need to ensure `SUPABASE_SERVICE_ROLE_KEY` is present in your environment, or provide instructions on adding it, as `DELETE /api/user/delete` requires it.
+
+## Verification Plan
+1. Apply Prisma schema changes and migrate the database.
+2. Verify the new 18+ consent UI in the Login component.
+3. Test the Data Export API to ensure a valid JSON blob is downloaded.
+4. Test Grievance submission and view it in the database.
+5. Verify that Account Deletion correctly revokes access and removes user data.

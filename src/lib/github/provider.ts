@@ -9,25 +9,40 @@
 export const GITHUB_API_URL = "https://api.github.com";
 
 export interface GitHubRequestOptions extends RequestInit {
-  token: string;
+  token?: string | null;
 }
 
 /**
  * Standardized fetch wrapper for all GitHub API calls.
  */
-export async function fetchGitHubAPI<T>(endpoint: string, options: GitHubRequestOptions): Promise<T> {
+export async function fetchGitHubAPI<T>(endpoint: string, options: GitHubRequestOptions = {}): Promise<T> {
   const { token, headers, ...rest } = options;
   
-  const res = await fetch(`${GITHUB_API_URL}${endpoint}`, {
+  const reqHeaders: any = {
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    ...headers,
+  };
+
+  if (token && token !== "none") {
+    reqHeaders["Authorization"] = `Bearer ${token}`;
+  }
+
+  let res = await fetch(`${GITHUB_API_URL}${endpoint}`, {
     ...rest,
     next: { revalidate: 60 }, // Cache for 60 seconds
-    headers: {
-      "Accept": "application/vnd.github+json",
-      "Authorization": `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...headers,
-    }
+    headers: reqHeaders
   });
+
+  // Fallback to unauthenticated request for public repositories if token is invalid
+  if (res.status === 401 && token && token !== "none") {
+    delete reqHeaders["Authorization"];
+    res = await fetch(`${GITHUB_API_URL}${endpoint}`, {
+      ...rest,
+      next: { revalidate: 60 },
+      headers: reqHeaders
+    });
+  }
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));

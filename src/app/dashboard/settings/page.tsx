@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useTheme } from "next-themes";
 import { 
   User, 
   Bell, 
@@ -37,7 +36,8 @@ import { IntegrationsContent } from "./IntegrationsContent";
 const tabs = [
   { id: "account", label: "My Account", icon: User },
   { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "security", label: "Security", icon: Shield },
+  { id: "security", label: "Security", icon: Lock },
+  { id: "privacy", label: "Privacy & Data", icon: Shield },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "integrations", label: "Integrations", icon: Plug },
   { id: "organization", label: "Organization", icon: Users },
@@ -56,7 +56,6 @@ export default function SettingsPage() {
   const [avatarUrl, setAvatarUrl] = useState("");
 
   const [mounted, setMounted] = useState(false);
-  const { theme, setTheme } = useTheme();
 
   // Editor and appearance states (saved to localStorage)
   const [fontSize, setFontSize] = useState("14");
@@ -67,7 +66,7 @@ export default function SettingsPage() {
   const [autoSave, setAutoSave] = useState(false);
 
   // AI settings
-  const [geminiModel, setGeminiModel] = useState("Gemini 2.5 Flash");
+  const [geminiModel, setGeminiModel] = useState("Gemini 3.6 Flash");
   const [autoExplain, setAutoExplain] = useState(true);
   const [autoFix, setAutoFix] = useState(false);
 
@@ -152,7 +151,7 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    window.location.href = "/login";
+    window.location.href = "/";
   };
 
   const handleMfaEnroll = async () => {
@@ -163,6 +162,71 @@ export default function SettingsPage() {
       setMfaQrCode(data.totp.qr_code);
     } catch (error: any) {
       toast({ title: "MFA Error", description: error.message, variant: "error" });
+    }
+  };
+
+  // --- DPDP Privacy Handlers ---
+  const [isExporting, setIsExporting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSubmittingGrievance, setIsSubmittingGrievance] = useState(false);
+  const [grievanceSubject, setGrievanceSubject] = useState("");
+  const [grievanceDesc, setGrievanceDesc] = useState("");
+
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      const res = await fetch("/api/privacy/export");
+      if (!res.ok) throw new Error("Failed to export data");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `proofsec_data_export_${user?.id || 'data'}.json`;
+      a.click();
+      toast({ title: "Export Complete", description: "Your data has been securely downloaded.", variant: "success" });
+    } catch (error: any) {
+      toast({ title: "Export Failed", description: error.message, variant: "error" });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    const confirmation = prompt('Type "DELETE" to permanently erase your account and all associated data. This action is irreversible.');
+    if (confirmation !== "DELETE") {
+      toast({ title: "Aborted", description: "Account deletion cancelled.", variant: "info" });
+      return;
+    }
+    
+    setIsDeleting(true);
+    try {
+      const res = await fetch("/api/privacy/delete", { method: "POST" });
+      if (!res.ok) throw new Error("Failed to delete account");
+      toast({ title: "Account Erased", description: "Your data has been successfully removed.", variant: "success" });
+      window.location.href = "/";
+    } catch (error: any) {
+      toast({ title: "Deletion Failed", description: error.message, variant: "error" });
+      setIsDeleting(false);
+    }
+  };
+
+  const handleGrievanceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingGrievance(true);
+    try {
+      const res = await fetch("/api/privacy/grievance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: grievanceSubject, description: grievanceDesc })
+      });
+      if (!res.ok) throw new Error("Failed to submit grievance");
+      toast({ title: "Grievance Submitted", description: "Our Data Protection team will contact you shortly.", variant: "success" });
+      setGrievanceSubject("");
+      setGrievanceDesc("");
+    } catch (error: any) {
+      toast({ title: "Submission Failed", description: error.message, variant: "error" });
+    } finally {
+      setIsSubmittingGrievance(false);
     }
   };
 
@@ -224,14 +288,14 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex h-full w-full bg-background text-foreground overflow-hidden">
+    <div className="flex min-h-0 h-full w-full bg-background/60 backdrop-blur-md text-foreground overflow-hidden rounded-2xl border border-border/50 shadow-2xl ring-1 ring-white/5">
       {/* Settings Navigation Sidebar */}
-      <aside className="w-64 border-r border-border bg-surface/30 p-4 flex flex-col gap-2 shrink-0">
-        <h1 className="text-xl font-bold px-3 py-2 flex items-center gap-2 text-foreground">
+      <aside className="w-64 border-r border-border/50 bg-surface/40 p-6 flex flex-col gap-4 shrink-0 overflow-y-auto min-h-0">
+        <h1 className="text-2xl font-bold px-3 py-2 flex items-center gap-2 text-foreground">
           ⚙ Settings
         </h1>
-        <Separator className="my-2" />
-        <nav className="flex-1 space-y-1">
+        <Separator className="my-4" />
+        <nav className="flex-1 space-y-2">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -255,7 +319,7 @@ export default function SettingsPage() {
       </aside>
 
       {/* Main Content Pane */}
-      <main className="flex-1 overflow-y-auto p-8 max-w-5xl mx-auto space-y-8">
+      <main className="flex-1 overflow-y-auto p-8 max-w-5xl mx-auto space-y-8 min-h-0 w-full">
         {/* 1. MY ACCOUNT */}
         {activeTab === "account" && (
           <div className="space-y-6">
@@ -401,37 +465,7 @@ export default function SettingsPage() {
               <h2 className="text-2xl font-bold tracking-tight">Appearance & IDE Settings</h2>
               <p className="text-muted-foreground text-sm">Customize editor defaults, code inspection behavior, and visual themes.</p>
             </div>
-            <Separator />
             <div className="grid gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Interface Theme</CardTitle>
-                  <CardDescription>Select your general dashboard layout brightness and contrast preferences.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div 
-                      onClick={() => { setTheme("dark"); toast({ title: "Theme Set", description: "Dark Theme applied.", variant: "info" }); }}
-                      className={cn("border rounded-lg p-4 cursor-pointer font-medium text-center transition-all", theme === "dark" ? "border-primary bg-primary/5 text-foreground shadow-sm" : "border-border hover:bg-surface-hover text-muted-foreground")}
-                    >
-                      🌙 Dark Theme
-                    </div>
-                    <div 
-                      onClick={() => { setTheme("light"); toast({ title: "Theme Set", description: "Light Theme applied.", variant: "info" }); }}
-                      className={cn("border rounded-lg p-4 cursor-pointer font-medium text-center transition-all", theme === "light" ? "border-primary bg-primary/5 text-foreground shadow-sm" : "border-border hover:bg-surface-hover text-muted-foreground")}
-                    >
-                      ☀️ Light Theme
-                    </div>
-                    <div 
-                      onClick={() => { setTheme("system"); toast({ title: "Theme Set", description: "System Sync applied.", variant: "info" }); }}
-                      className={cn("border rounded-lg p-4 cursor-pointer font-medium text-center transition-all", theme === "system" ? "border-primary bg-primary/5 text-foreground shadow-sm" : "border-border hover:bg-surface-hover text-muted-foreground")}
-                    >
-                      💻 System Sync
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
               <Card>
                 <CardHeader>
                   <CardTitle>Monaco Editor Settings</CardTitle>
@@ -563,6 +597,87 @@ export default function SettingsPage() {
           </div>
         )}
 
+        {/* 3.5 PRIVACY & DATA */}
+        {activeTab === "privacy" && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">Privacy & Data Protection</h2>
+              <p className="text-muted-foreground text-sm">Manage your personal data, privacy preferences, and DPDP Act compliance.</p>
+            </div>
+            <Separator />
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Data Export & Access</CardTitle>
+                <CardDescription>Download a complete machine-readable archive of your personal data stored on ProofSec XAI.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between py-2">
+                  <div className="space-y-1">
+                    <p className="font-medium text-sm">Your Personal Data Archive</p>
+                    <p className="text-xs text-muted-foreground">Includes profile, associated organizations, audit events, and workflows.</p>
+                  </div>
+                  <Button onClick={handleExportData} disabled={isExporting} variant="outline" size="sm">
+                    {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Shield className="mr-2 h-4 w-4" />}
+                    Export JSON Archive
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-destructive/20">
+              <CardHeader>
+                <CardTitle className="text-destructive">Right to Erasure (Delete Account)</CardTitle>
+                <CardDescription>
+                  Permanently erase your account, revoke associated GitHub App tokens, and wipe your data from our servers. 
+                  This action cannot be undone.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={handleDeleteAccount} disabled={isDeleting} variant="destructive">
+                  {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Withdraw Consent & Delete Account"}
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Privacy Grievance</CardTitle>
+                <CardDescription>
+                  Contact our Data Protection Officer for any privacy-related concerns or data inquiries.
+                  <br />Official Contact: <strong>{process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL || "privacy-officer@example.com"}</strong>
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleGrievanceSubmit} className="space-y-4 max-w-md">
+                  <div className="space-y-2">
+                    <Label>Subject</Label>
+                    <Input 
+                      value={grievanceSubject} 
+                      onChange={(e) => setGrievanceSubject(e.target.value)} 
+                      placeholder="e.g. Data correction request" 
+                      required 
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <textarea 
+                      className="flex min-h-[80px] w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      value={grievanceDesc} 
+                      onChange={(e) => setGrievanceDesc(e.target.value)} 
+                      placeholder="Provide details about your privacy request..." 
+                      required 
+                    />
+                  </div>
+                  <Button type="submit" disabled={isSubmittingGrievance}>
+                    {isSubmittingGrievance ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Submit Grievance"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* 4. NOTIFICATIONS */}
         {activeTab === "notifications" && (
           <div className="space-y-6">
@@ -661,7 +776,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-border">
                   <span className="font-medium">AI Oracle Engine</span>
-                  <span className="text-muted-foreground">Google GenAI Gemini 2.5 Flash / Pro</span>
+                  <span className="text-muted-foreground">Google GenAI Gemini 3.6 Flash / Pro</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-border">
                   <span className="font-medium">Privacy & Security Policies</span>

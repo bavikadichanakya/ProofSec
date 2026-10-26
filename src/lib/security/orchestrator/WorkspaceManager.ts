@@ -51,7 +51,7 @@ export class WorkspaceManager {
         const zipEntries = zip.getEntries();
         for (const entry of zipEntries) {
           const entryName = entry.entryName;
-          if (entryName.includes("..") || entryName.startsWith("/") || entryName.startsWith("\\")) {
+          if (entryName.includes("../") || entryName.includes("..\\") || entryName.startsWith("/") || entryName.startsWith("\\")) {
              throw new Error("Invalid ZIP entry detected: Possible Zip Slip attack");
           }
         }
@@ -76,7 +76,7 @@ export class WorkspaceManager {
       const zipEntries = zip.getEntries();
       for (const entry of zipEntries) {
         const entryName = entry.entryName;
-        if (entryName.includes("..") || entryName.startsWith("/") || entryName.startsWith("\\")) {
+        if (entryName.includes("../") || entryName.includes("..\\") || entryName.startsWith("/") || entryName.startsWith("\\")) {
            throw new Error("Invalid ZIP entry detected: Possible Zip Slip attack");
         }
       }

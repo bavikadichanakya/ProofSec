@@ -31,19 +31,22 @@ const NavigationItem = React.forwardRef<
           {icon}
         </span>
       )}
-      <div className="flex flex-1 items-center justify-between overflow-hidden">
-        {children}
-        {badge && isSidebarOpen && (
-          <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary shrink-0">
-            {badge}
-          </span>
-        )}
-      </div>
+      {isSidebarOpen && (
+        <div className="flex flex-1 items-center justify-between overflow-hidden">
+          {children}
+          {badge && (
+            <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-primary shrink-0">
+              {badge}
+            </span>
+          )}
+        </div>
+      )}
     </>
   );
 
   const baseClasses = cn(
-    "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-[var(--animate-duration-hover)] ease-[var(--animate-ease-smooth)] outline-none",
+    "group flex items-center rounded-md py-1.5 text-sm font-medium transition-all duration-[var(--animate-duration-hover)] ease-[var(--animate-ease-smooth)] outline-none",
+    isSidebarOpen ? "gap-2.5 px-2.5 justify-start" : "justify-center px-0",
     active
       ? "bg-surface-active text-foreground shadow-sm"
       : disabled

@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { 
-  ShieldCheck, 
   Home, 
   FolderGit2, 
   Search, 
@@ -12,19 +11,19 @@ import {
   Bell, 
   Settings, 
   LogOut, 
-  PanelLeftClose, 
-  PanelLeftOpen,
   Activity,
   Server
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { useGSAPTimeline } from "@/lib/gsap/hooks";
-import { NavigationMenu, NavigationItem } from "@/components/ui/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Routes } from "@/lib/routes";
 import { GlobalSearch } from "@/components/ui/global-search";
+import MegaMenuNavbar from "@/components/ui/mega-menu-navbar";
+import StarryBackground from "@/components/ui/starry-background";
+import ConsentModal from "@/components/ui/consent-modal";
+import { usePathname } from "next/navigation";
 
 interface ClientDashboardLayoutProps {
   children: React.ReactNode;
@@ -32,44 +31,9 @@ interface ClientDashboardLayoutProps {
 }
 
 export default function ClientDashboardLayout({ children, user }: ClientDashboardLayoutProps) {
-  const pathname = usePathname();
   const router = useRouter();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   
-  const sidebarRef = useRef<HTMLElement>(null);
-  const navRef = useRef<HTMLDivElement>(null);
-
-  const links: Array<{ href: string; label: string; icon: React.ReactNode; group?: string; disabled?: boolean; badge?: string }> = [
-    // Security Group
-    { href: Routes.dashboard(), label: "Overview", icon: <Home className="w-4 h-4" />, group: "Security" },
-    { href: Routes.repositoriesList(), label: "Repositories", icon: <FolderGit2 className="w-4 h-4" />, group: "Security" },
-    { href: Routes.investigations(), label: "Investigations", icon: <Search className="w-4 h-4" />, group: "Security" },
-    { href: Routes.findings(), label: "Findings", icon: <ShieldAlert className="w-4 h-4" />, group: "Security" },
-    
-    // Workspace Group
-    { href: Routes.analytics(), label: "Analytics", icon: <BarChart2 className="w-4 h-4" />, group: "Workspace" },
-    { href: Routes.riskMap(), label: "Risk Map", icon: <Activity className="w-4 h-4" />, group: "Workspace" },
-    { href: Routes.copilot(), label: "AI Copilot", icon: <Bot className="w-4 h-4" />, group: "Workspace" },
-    
-    // Administration Group
-    { href: Routes.notifications(), label: "Notifications", icon: <Bell className="w-4 h-4" />, group: "Administration" },
-    { href: Routes.settings(), label: "Settings", icon: <Settings className="w-4 h-4" />, group: "Administration" },
-    { href: "/dashboard/admin/health", label: "Health", icon: <Activity className="w-4 h-4" />, group: "Administration" },
-    { href: "/dashboard/admin/queue", label: "Queue", icon: <Server className="w-4 h-4" />, group: "Administration" },
-  ];
-
-  // Animate sidebar links stagger on mount
-  useGSAPTimeline((tl) => {
-    if (navRef.current) {
-      tl.fromTo(
-        navRef.current.children,
-        { x: -10, opacity: 0 },
-        { x: 0, opacity: 1, stagger: 0.05, duration: 0.4, ease: "power2.out" }
-      );
-    }
-  }, []);
-
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
@@ -78,10 +42,8 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
     } catch (error) {
       console.error("Error logging out:", error);
     } finally {
-      // Clean up legacy mock cookie just in case it exists from previous state
       document.cookie = 'proofsec_auth=; Max-Age=0; path=/';
       
-      // Force clear Supabase local storage keys
       if (typeof window !== 'undefined') {
         Object.keys(localStorage).forEach(key => {
           if (key.startsWith('sb-')) {
@@ -90,8 +52,7 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
         });
       }
       
-      // Force a hard redirect to completely clear client-side state and cache
-      window.location.href = "/login";
+      window.location.href = "/";
     }
   };
 
@@ -102,120 +63,86 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
 
   const avatarUrl = user?.user_metadata?.avatar_url;
   const fullName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || "User";
-  const email = user?.email || "";
+
+  const securityLinks = [
+    { title: "Overview", href: Routes.dashboard(), icon: Home, description: "Dashboard and general summary" },
+    { title: "Repositories", href: Routes.repositoriesList(), icon: FolderGit2, description: "Manage source code repos" },
+    { title: "Investigations", href: Routes.investigations(), icon: Search, description: "Active security scans" },
+    { title: "Findings", href: Routes.findings(), icon: ShieldAlert, description: "Vulnerabilities and issues" },
+  ];
+
+  const workspaceLinks = [
+    { title: "Analytics", href: Routes.analytics(), icon: BarChart2, description: "Metrics and trends" },
+    { title: "Risk Map", href: Routes.riskMap(), icon: Activity, description: "Visual threat modeling" },
+    { title: "AI Copilot", href: Routes.copilot(), icon: Bot, description: "Smart security assistant" },
+  ];
+
+  const adminGroups = [
+    {
+      title: "System",
+      links: [
+        { title: "Notifications", href: Routes.notifications(), icon: Bell },
+        { title: "Settings", href: Routes.settings(), icon: Settings },
+      ]
+    },
+    {
+      title: "Infrastructure",
+      links: [
+        { title: "Health", href: "/dashboard/admin/health", icon: Activity },
+        { title: "Queue", href: "/dashboard/admin/queue", icon: Server },
+      ]
+    }
+  ];
+
+  const UserMenu = (
+    <div className="flex items-center gap-3">
+      <Link href={Routes.settings()} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+        <div className="relative shrink-0 flex items-center justify-center w-7 h-7 rounded-full bg-surface-active border border-border-subtle overflow-hidden">
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+          ) : (
+            <span className="text-[10px] font-semibold text-foreground">{getInitials(fullName)}</span>
+          )}
+        </div>
+        <div className="flex flex-col min-w-0 hidden md:flex">
+          <span className="text-xs font-medium text-foreground truncate">{fullName}</span>
+        </div>
+      </Link>
+      
+      <button 
+        onClick={handleLogout}
+        disabled={isLoggingOut}
+        className={cn(
+          "p-2 rounded-md text-muted-foreground hover:bg-[var(--accent-critical)]/10 hover:text-[var(--accent-critical)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isLoggingOut && "opacity-50 cursor-not-allowed"
+        )}
+        title="Logout"
+      >
+        <LogOut className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  const pathname = usePathname();
+  const isInvestigationView = pathname?.includes("/investigate") || pathname?.includes("/results");
 
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden selection:bg-surface-active">
-      {/* Sidebar */}
-      <aside 
-        ref={sidebarRef}
-        className={cn(
-          "border-r border-border-subtle bg-surface/50 flex flex-col transition-all duration-[var(--animate-duration-panel)] ease-[var(--animate-ease-spring)] relative z-20",
-          isSidebarOpen ? "w-[260px]" : "w-[72px]"
-        )}
-      >
-        <div className={cn("flex items-center border-b border-border-subtle h-16", isSidebarOpen ? "px-6 justify-between" : "px-4 justify-center")}>
-          {isSidebarOpen ? (
-            <div className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <ShieldCheck className="w-5 h-5 text-foreground shrink-0" />
-              <span>ProofSec <span className="text-muted-foreground">XAI</span></span>
-            </div>
-          ) : (
-            <ShieldCheck className="w-5 h-5 text-foreground shrink-0" />
-          )}
-          
-          <button 
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
-            className={cn(
-              "p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              !isSidebarOpen && "absolute -right-3.5 top-5 bg-surface border border-border-subtle rounded-full shadow-sm z-50"
-            )}
-            title={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
-          >
-            {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
-          </button>
-        </div>
+    <div className="flex flex-col h-screen text-foreground overflow-hidden selection:bg-surface-active relative">
+      <StarryBackground />
+      <ConsentModal />
+      <MegaMenuNavbar 
+        brandName="ProofSec XAI"
+        brandHref={Routes.dashboard()}
+        features={securityLinks}
+        useCases={workspaceLinks}
+        resourceGroups={adminGroups}
+        rightContent={UserMenu}
+      />
 
-        <div className="flex-1 px-3 py-4 overflow-hidden">
-          <NavigationMenu ref={navRef}>
-            {links.map((link, i) => {
-              const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
-              const isGroupStart = i > 0 && link.group && link.group !== links[i - 1].group;
-              
-              return (
-                <div key={link.label}>
-                  {isGroupStart && (
-                    <div className={cn(
-                      "mt-6 mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 transition-all duration-300",
-                      isSidebarOpen ? "px-4" : "px-0 text-center opacity-0 h-0 overflow-hidden"
-                    )}>
-                      {link.group}
-                    </div>
-                  )}
-                  <NavigationItem 
-                    href={link.href}
-                    active={isActive && link.href !== "/dashboard" || (link.href === "/dashboard" && pathname === "/dashboard")} 
-                    icon={link.icon} 
-                    title={!isSidebarOpen ? link.label : undefined}
-                    disabled={link.disabled}
-                    badge={link.badge}
-                    isSidebarOpen={isSidebarOpen}
-                  >
-                    {isSidebarOpen && link.label}
-                  </NavigationItem>
-                </div>
-              );
-            })}
-          </NavigationMenu>
-        </div>
-
-        {/* User Profile & Logout section */}
-        <div className="p-3 border-t border-border-subtle flex flex-col gap-2">
-          {/* User Profile Bubble */}
-          <Link href={Routes.settings()}>
-            <div className={cn(
-              "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors overflow-hidden",
-              isSidebarOpen ? "hover:bg-surface-hover" : "justify-center"
-            )}>
-              <div className="relative shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-surface-active border border-border-subtle overflow-hidden">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-xs font-semibold">{getInitials(fullName)}</span>
-                )}
-              </div>
-              
-              {isSidebarOpen && (
-                <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-medium truncate">{fullName}</span>
-                  <span className="text-xs text-muted-foreground truncate">{email}</span>
-                </div>
-              )}
-            </div>
-          </Link>
-
-          {/* Logout Button */}
-          <button 
-            title={!isSidebarOpen ? "Logout" : undefined}
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className={cn(
-              "group flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring hover:bg-[var(--accent-critical)]/10 text-[var(--accent-critical)] w-full whitespace-nowrap",
-              isSidebarOpen ? "gap-3 justify-start" : "justify-center",
-              isLoggingOut && "opacity-50 cursor-not-allowed"
-            )}
-          >
-            <LogOut className="w-4 h-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
-            {isSidebarOpen && <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>}
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden relative">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden relative flex flex-col">
         <GlobalSearch />
         <div className="absolute top-0 w-full h-[150px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none -z-10" />
-        <div className="p-4 sm:p-8 w-full">
+        <div className={`w-full flex-1 relative z-10 flex flex-col min-h-0 ${isInvestigationView ? 'p-0' : 'p-4 sm:p-8'}`}>
           {children}
         </div>
       </main>

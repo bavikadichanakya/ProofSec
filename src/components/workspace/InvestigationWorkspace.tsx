@@ -24,7 +24,8 @@ import {
   Clock,
   ShieldAlert,
   History,
-  Check
+  Check,
+  Info
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -118,7 +119,7 @@ const WorkspaceHeader: React.FC = () => {
   return (
     <header className="h-12 bg-surface/95 backdrop-blur-xs border-b border-border px-4 flex items-center justify-between shrink-0 select-none shadow-xs z-30 transition-all">
       {/* Left Context: Repository, Interactive Branch Switcher & Interactive Commit Switcher */}
-      <div className="flex items-center gap-3 truncate">
+      <div className="flex items-center gap-3 min-w-0">
         <Link 
           href="/dashboard" 
           className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-surface-hover transition-colors shrink-0 flex items-center justify-center"
@@ -128,11 +129,11 @@ const WorkspaceHeader: React.FC = () => {
         </Link>
         <div className="h-4 w-px bg-border-subtle shrink-0" />
         
-        <div className="flex items-center gap-2 truncate">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="w-6 h-6 rounded-md bg-[var(--accent-info)]/15 text-[var(--accent-info)] flex items-center justify-center shrink-0 border border-[var(--accent-info)]/20">
             <Layers className="w-3.5 h-3.5" />
           </div>
-          <span className="font-heading font-semibold text-sm tracking-tight text-foreground truncate">
+          <span className="font-heading font-semibold text-sm tracking-tight text-foreground truncate max-w-[150px] sm:max-w-[200px]">
             {selectedRepository?.name || "Target Repository"}
           </span>
 
@@ -326,7 +327,7 @@ const WorkspaceHeader: React.FC = () => {
             </div>
 
             <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border-subtle pt-3 text-center">
-              All repository modules underwent Semgrep structural data-flow tracing & Gemini 2.5 semantic AST verification.
+              All repository modules underwent Semgrep structural data-flow tracing & Gemini 3.6 semantic AST verification.
             </p>
           </div>
         )}
@@ -334,6 +335,16 @@ const WorkspaceHeader: React.FC = () => {
 
       {/* Right Action Controls: Search & Export */}
       <div className="flex items-center gap-2 shrink-0">
+        <div className="relative group/tooltip flex items-center justify-center">
+          <button className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-surface-hover transition-colors">
+            <Info className="w-4 h-4" />
+          </button>
+          <div className="absolute right-0 top-full mt-2 w-64 bg-surface border border-border rounded-lg p-2.5 shadow-xl opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-200 z-50 text-[10px] text-muted-foreground font-sans pointer-events-none">
+            <strong className="text-foreground block mb-1">Interactive Risk Map</strong>
+            Clicking any node instantly switches Monaco to the exact vulnerable file & line and opens the AI copilot explanation.
+          </div>
+        </div>
+
         <button
           onClick={() => setIsSearchModalOpen(true)}
           className="px-3 py-1.5 bg-background hover:bg-surface-active border border-border-subtle hover:border-border rounded-lg text-xs font-mono text-muted-foreground hover:text-foreground flex items-center gap-2.5 transition-all duration-150 shadow-2xs group"
@@ -360,7 +371,7 @@ const WorkspaceHeader: React.FC = () => {
 };
 
 const WorkspaceLayout: React.FC = () => {
-  const { isLoading, error } = useWorkspace();
+  const { isLoading, error, isBottomPanelOpen, isLeftPanelOpen, isRightPanelOpen } = useWorkspace();
 
   if (isLoading) {
     return (
@@ -391,23 +402,31 @@ const WorkspaceLayout: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
-      <WorkspaceHeader />
+    <div 
+      className={`h-full w-full overflow-hidden bg-border/40 text-foreground grid transition-all duration-300 gap-[1px] ${isBottomPanelOpen ? 'grid-rows-[48px_minmax(0,1fr)_250px]' : 'grid-rows-[48px_minmax(0,1fr)_40px]'}`}
+      style={{
+        gridTemplateColumns: `${isLeftPanelOpen ? '250px' : '48px'} minmax(0, 1fr) ${isRightPanelOpen ? '350px' : '40px'}`
+      }}
+    >
+      <div className="col-span-3 min-w-0 relative z-50 bg-background">
+        <WorkspaceHeader />
+      </div>
 
-      {/* Main Split Pane Horizontal Viewport */}
-      <div className="flex-1 flex min-h-0 relative overflow-hidden w-full">
-        {/* Left Sidebar — Repository Explorer & File Scorecard */}
+      <div className="col-start-1 row-start-2 overflow-hidden relative z-10 h-full flex flex-col min-h-0 bg-background">
         <RepositoryExplorer />
+      </div>
 
-        {/* Center Viewport — Monaco Editor & Interactive Risk Map */}
+      <div className="col-start-2 row-start-2 overflow-hidden relative z-10 h-full flex flex-col min-h-0 bg-background">
         <WorkspaceEditor />
+      </div>
 
-        {/* Right Sidebar — Context-Aware AI Security Copilot */}
+      <div className="col-start-3 row-start-2 overflow-hidden relative z-10 h-full flex flex-col min-h-0 bg-background">
         <AISecurityCopilot />
       </div>
 
-      {/* Bottom Activity Engine — True tabbed rendering with context-aware problem filtering */}
-      <BottomActivityPanel />
+      <div className="col-span-3 row-start-3 overflow-hidden min-w-0 relative z-40 bg-background border-t border-border-subtle">
+        <BottomActivityPanel />
+      </div>
 
       {/* Global Search Dialog Modal (Cmd/Ctrl + K) */}
       <GlobalSearchModal />
