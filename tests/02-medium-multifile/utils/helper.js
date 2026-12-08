@@ -1,0 +1,1 @@
+module.exports.format = (str) => str.trim();

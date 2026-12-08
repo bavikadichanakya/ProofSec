@@ -1,0 +1,445 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  SECURITY_ENGINEER
+  DEVELOPER
+  VIEWER
+}
+
+enum ScanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum JobStatus {
+  QUEUED
+  CLAIMED
+  RUNNING
+  COMPLETED
+  RETRYING
+  FAILED
+  CANCELLED
+}
+
+model JobQueue {
+  id            String    @id @default(uuid())
+  correlationId String?
+  type          String
+  status        JobStatus @default(QUEUED)
+  priority      Int       @default(0)
+  payload       Json
+  attempts      Int       @default(0)
+  maxAttempts   Int       @default(3)
+  scheduledAt   DateTime  @default(now())
+  claimedAt     DateTime?
+  heartbeatAt   DateTime?
+  completedAt   DateTime?
+  failedAt      DateTime?
+  cancelledAt   DateTime?
+  lastError     String?
+  workerId      String?
+  retryAfter    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum FindingStatus {
+  OPEN
+  CONFIRMED
+  FALSE_POSITIVE
+  FIXED
+  IGNORED
+  REOPENED
+}
+
+model Profile {
+  id                  String               @id // Maps to Supabase auth.users.id
+  email               String               @unique
+  username            String?
+  fullName            String?
+  avatarUrl           String?
+  provider            String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  organizationMembers OrganizationMember[]
+  workflows           Workflow[]           // Workflows assigned to this user
+  auditEvents         AuditEvent[]
+}
+
+model Organization {
+  id           String               @id @default(uuid())
+  name         String
+  slug         String               @unique
+  settings     Json?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  members      OrganizationMember[]
+  projects     Project[]
+  repositories Repository[]
+  apiKeys      ApiKey[]
+  webhooks     Webhook[]
+  auditEvents  AuditEvent[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid())
+  userId         String
+  organizationId String
+  role           Role         @default(VIEWER)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  user           Profile      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+}
+
+model Project {
+  id             String       @id @default(uuid())
+  name           String
+  organizationId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  repositories   Repository[]
+}
+
+enum RepositoryStatus {
+  CONNECTED
+  SYNCING
+  READY
+  SCANNING
+  ERROR
+  ARCHIVED
+}
+
+model Repository {
+  id              String              @id @default(uuid())
+  projectId       String
+  organizationId  String
+  githubRepoId    String?
+  provider        String              @default("github")
+  providerId      String?
+  installationId  String?
+  owner           String
+  name            String
+  isPrivate       Boolean             @default(true)
+  defaultBranch   String              @default("main")
+  language        String?
+  stars           Int                 @default(0)
+  size            Int                 @default(0)
+  status          RepositoryStatus    @default(CONNECTED)
+  isArchived      Boolean             @default(false)
+  isFork          Boolean             @default(false)
+  license         String?
+  lastCommitSha   String?
+  lastSyncedAt    DateTime?
+  lastScanAt      DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  project         Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  settings        RepositorySettings?
+  branches        Branch[]
+  scans           Scan[]
+  investigations  Investigation[]
+}
+
+model RepositorySettings {
+  id                String     @id @default(uuid())
+  repositoryId      String     @unique
+  autoScan          Boolean    @default(true)
+  scanOnPush        Boolean    @default(true)
+  scanOnPullRequest Boolean    @default(true)
+  protectedBranches String[]   @default(["main", "master"])
+  ignoredPaths      String[]   @default([])
+  defaultRuleset    String     @default("standard")
+  enabledEngines    String[]   @default(["semgrep", "gemini"])
+  secretsScan       Boolean    @default(true)
+  sastEnabled       Boolean    @default(true)
+  aiEnabled         Boolean    @default(true)
+  maxScanDepth      Int        @default(5)
+  repository        Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+}
+
+model Branch {
+  id           String     @id @default(uuid())
+  repositoryId String
+  name         String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  commits      Commit[]
+  investigations Investigation[]
+}
+
+model Commit {
+  id          String        @id @default(uuid())
+  branchId    String
+  sha         String
+  author      String?
+  message     String?
+  url         String?
+  archiveUrl  String?       // Temporary GitHub tar.gz URL
+  cachedPath  String?       // Local workspace path where it was extracted
+  createdAt   DateTime      @default(now())
+  branch      Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  scanQueues  ScanQueue[]
+  scans       Scan[]
+  occurrences Occurrence[]
+  investigations Investigation[]
+}
+
+model ScanQueue {
+  id         String             @id @default(uuid())
+  commitId   String
+  status     ScanStatus         @default(QUEUED)
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  commit     Commit             @relation(fields: [commitId], references: [id], onDelete: Cascade)
+  pipelines  PipelineExecution[]
+  investigation Investigation?
+}
+
+model PipelineExecution {
+  id          String           @id @default(uuid())
+  queueId     String
+  status      ScanStatus       @default(QUEUED)
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  queue       ScanQueue        @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  stages      StageExecution[]
+}
+
+model StageExecution {
+  id         String            @id @default(uuid())
+  pipelineId String
+  name       String
+  order      Int
+  status     ScanStatus        @default(QUEUED)
+  logs       String?
+  startedAt  DateTime?
+  finishedAt  DateTime?
+  createdAt  DateTime          @default(now())
+  pipeline   PipelineExecution @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  scans      Scan[]
+}
+
+model ScanConfiguration {
+  id            String   @id @default(uuid())
+  scanId        String   @unique
+  engines       String[] 
+  rulesets      String[]
+  excludedPaths String[]
+  branch        String
+  depth         Int      @default(1)
+  aiProvider    String?
+  aiModel       String?
+  scan          Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+}
+
+model Scan {
+  id               String             @id @default(uuid())
+  stageId          String
+  commitId         String
+  repositoryId     String
+  status           ScanStatus         @default(QUEUED)
+  securityScore    Int?
+  filesAnalyzed    Int                @default(0)
+  createdAt        DateTime           @default(now())
+  completedAt      DateTime?
+  stage            StageExecution     @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  commit           Commit             @relation(fields: [commitId], references: [id], onDelete: Cascade)
+  repository       Repository         @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  investigationId  String?
+  investigation    Investigation?     @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  configuration    ScanConfiguration?
+  occurrences      Occurrence[]
+}
+
+model CWE {
+  id          String    @id
+  name        String
+  description String?
+  owaspUrl    String?
+  cvssScore   Float?
+  findings    Finding[]
+}
+
+model Finding {
+  id           String           @id @default(uuid())
+  title        String
+  description  String?
+  severity     FindingSeverity
+  cweId        String?
+  cwe          CWE?             @relation(fields: [cweId], references: [id])
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  occurrences  Occurrence[]
+  analysis     Analysis[]
+  workflow     Workflow[]
+}
+
+model Occurrence {
+  id          String        @id @default(uuid())
+  findingId   String
+  scanId      String
+  commitId    String
+  filePath    String
+  lineNumber  Int
+  status      FindingStatus @default(OPEN)
+  createdAt   DateTime      @default(now())
+  finding     Finding       @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  scan        Scan          @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  commit      Commit        @relation(fields: [commitId], references: [id], onDelete: Cascade)
+  evidence    Evidence[]
+}
+
+model Evidence {
+  id               String     @id @default(uuid())
+  occurrenceId     String
+  unsafeCode       String
+  safeCode         String?
+  dataFlowJson     String?
+  detectionMethod  String
+  createdAt        DateTime   @default(now())
+  occurrence       Occurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+}
+
+model Analysis {
+  id             String   @id @default(uuid())
+  findingId      String
+  engine         String
+  confidence     Int
+  rootCause      String
+  attackScenario String
+  impact         String
+  recommendedFix String
+  createdAt      DateTime @default(now())
+  finding        Finding  @relation(fields: [findingId], references: [id], onDelete: Cascade)
+}
+
+model ApiKey {
+  id             String       @id @default(uuid())
+  name           String
+  hashedKey      String       @unique
+  lastFour       String
+  organizationId String
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Webhook {
+  id                 String       @id @default(uuid())
+  name               String
+  url                String
+  secret             String?
+  events             String[]     @default(["scan.completed", "finding.critical"])
+  isActive           Boolean      @default(true)
+  organizationId     String
+  lastDeliveryAt     DateTime?
+  lastDeliveryStatus String?
+  lastResponseCode   Int?
+  lastResponseBody   String?
+  lastDurationMs     Int?
+  lastPayload        String?
+  lastHeaders        String?
+  lastSignature      String?
+  failureCount       Int          @default(0)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Workflow {
+  id          String        @id @default(uuid())
+  findingId   String
+  status      FindingStatus @default(OPEN)
+  assignedTo  String?
+  comment     String?
+  createdAt   DateTime      @default(now())
+  finding     Finding       @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  assignee    Profile?      @relation(fields: [assignedTo], references: [id], onDelete: SetNull)
+}
+
+model Investigation {
+  id             String     @id @default(uuid())
+  correlationId  String?
+  repositoryId   String
+  branchId       String
+  commitId       String
+  scanQueueId    String?    @unique
+  status         ScanStatus @default(QUEUED)
+  failedStage    String?
+  failureReason  String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  stageHistory InvestigationStageHistory[]
+
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  branch       Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  commit       Commit     @relation(fields: [commitId], references: [id], onDelete: Cascade)
+  scanQueue    ScanQueue? @relation(fields: [scanQueueId], references: [id], onDelete: SetNull)
+  scans        Scan[]
+}
+
+model RateLimit {
+  id        String   @id @default(cuid())
+  key       String
+  action    String
+  count     Int
+  windowEnd DateTime
+
+  @@unique([key, action])
+}
+
+model InvestigationStageHistory {
+  id              String        @id @default(uuid())
+  investigationId String
+  stageName       String
+  startedAt       DateTime      @default(now())
+  completedAt     DateTime?
+  durationMs      Int?
+  retryCount      Int           @default(0)
+  errorMessage    String?
+  investigation   Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+}
+
+model AuditEvent {
+  id             String       @id @default(uuid())
+  action         String
+  actorId        String
+  organizationId String
+  correlationId  String?
+  details        String?      // JSON string representation
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime     @default(now())
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          Profile      @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}

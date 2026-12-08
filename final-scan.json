@@ -1,0 +1,929 @@
+{
+  "success": true,
+  "data": {
+    "issues": [
+      {
+        "metadata": {
+          "id": "eb220352-7a8c-43c5-bc13-7cba01dfa70e",
+          "title": "A CSRF middleware was not detected in your express application. Ensure you are either using one such as `csurf` or `csrf` (see rule references) and/or you are properly doing CSRF validation in your routes with a token or cookies.",
+          "cwe": "CWE-352",
+          "owaspCategory": "OWASP A04:2021-Insecure Design",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "Static Analysis Finding",
+          "source": "HYBRID"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 1,
+              "endLine": 5,
+              "highlightLine": 2,
+              "codeSnippet": "const express = require('express');\nconst app = express();\nconst { exec } = require('child_process');\nconst fs = require('fs');\nconst mysql = require('mysql');"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 2,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222119,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222119,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587242778,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785587242778,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "The application lacks a Cross-Site Request Forgery (CSRF) protection mechanism, such as a dedicated middleware, to validate requests and prevent unauthorized actions.",
+          "engineeringRootCause": "Missing or improperly configured CSRF protection middleware in the Express application, allowing requests to be processed without validating their origin.",
+          "attackPath": [
+            {
+              "step": "Attacker crafts malicious request.",
+              "description": "An attacker creates a malicious web page or email containing a forged request to the vulnerable application (e.g., a request to change a user's password or transfer funds)."
+            },
+            {
+              "step": "Victim visits malicious site.",
+              "description": "A logged-in victim is lured into visiting the attacker's malicious site."
+            },
+            {
+              "step": "Victim's browser sends forged request.",
+              "description": "The victim's browser automatically sends the forged request to the vulnerable application, including the victim's session cookies."
+            },
+            {
+              "step": "Application processes request.",
+              "description": "The application processes the request as legitimate because it lacks CSRF tokens or other validation, leading to an unauthorized action on behalf of the victim."
+            }
+          ],
+          "impact": "Unauthorized actions performed on behalf of a legitimate user, leading to data manipulation, account compromise, or other malicious activities without the user's explicit consent.",
+          "remediation": "Implement a robust CSRF protection middleware (e.g., `csurf` or `csrf` for Express) that generates and validates unique, unpredictable tokens for state-changing requests. Ensure tokens are included in forms and AJAX requests and validated on the server side.",
+          "secureCodingPrinciple": "Input Validation, Least Privilege, Defense in Depth",
+          "cwe": "CWE-352",
+          "owaspCategory": "OWASP A04:2021-Insecure Design",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Semgrep"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "bc501de2-7435-4c42-9179-2287a1c981de",
+          "title": "Detected calls to child_process from a function argument `req`. This could lead to a command injection if the input is user controllable. Try to avoid calls to child_process, and if it is needed ensure user input is correctly sanitized or sandboxed. ",
+          "cwe": "CWE-78",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "severity": "CRITICAL",
+          "confidence": "High",
+          "category": "Static Analysis Finding",
+          "source": "HYBRID"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "javascript.lang.security.detect-child-process.detect-child-process",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 23,
+              "endLine": 29,
+              "highlightLine": 26,
+              "codeSnippet": "\napp.get('/ping', (req, res) => {\n  // Command Injection\n  exec('ping -c 4 ' + req.query.ip, (err, stdout) => {\n    res.send(stdout);\n  });\n});"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 26,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222119,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222119,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587242778,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785587242778,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "The application directly uses user-controlled input (`req`) to execute commands via `child_process`, creating a command injection vulnerability.",
+          "engineeringRootCause": "Insufficient input validation and sanitization when passing user-supplied data directly to system command execution functions, allowing arbitrary commands to be injected.",
+          "attackPath": [
+            {
+              "step": "Attacker provides malicious input.",
+              "description": "An attacker crafts a request containing malicious commands (e.g., `& rm -rf /`) within a parameter that is subsequently passed to `child_process`."
+            },
+            {
+              "step": "Application executes command.",
+              "description": "The application executes the `child_process` call, incorporating the attacker's malicious input directly into the command string."
+            },
+            {
+              "step": "Malicious command runs.",
+              "description": "The operating system executes the combined command, including the attacker's injected commands, potentially leading to arbitrary code execution on the server."
+            }
+          ],
+          "impact": "Arbitrary command execution on the server, leading to full system compromise, data exfiltration, denial of service, or unauthorized access to the underlying system.",
+          "remediation": "Avoid using `child_process` with user-supplied input. If absolutely necessary, use `child_process.execFile` with a fixed command and pass user input as separate arguments, ensuring all arguments are properly escaped or validated against an allow-list.",
+          "secureCodingPrinciple": "Input Validation, Least Privilege, Principle of Secure Defaults",
+          "cwe": "CWE-78",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Semgrep"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "85670417-fb11-4d02-9d1a-62a24d4d441a",
+          "title": "Detected directly writing to a Response object from user-defined input. This bypasses any HTML escaping and may expose your application to a Cross-Site-scripting (XSS) vulnerability. Instead, use 'resp.render()' to render safely escaped HTML.",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "Static Analysis Finding",
+          "source": "HYBRID"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "javascript.express.security.audit.xss.direct-response-write.direct-response-write",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 31,
+              "endLine": 37,
+              "highlightLine": 34,
+              "codeSnippet": "app.get('/read', (req, res) => {\n  // Path Traversal\n  const filePath = '/var/www/uploads/' + req.query.file;\n  res.send(fs.readFileSync(filePath));\n});\n\napp.get('/search', (req, res) => {"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 34,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222119,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222119,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587242778,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785587242778,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "The application directly writes user-controlled input to the HTTP response without proper HTML escaping, making it vulnerable to Cross-Site Scripting (XSS).",
+          "engineeringRootCause": "Failure to properly sanitize or escape user-supplied data before embedding it into the HTML output, bypassing built-in templating engine protections or direct output methods.",
+          "attackPath": [
+            {
+              "step": "Attacker injects script.",
+              "description": "An attacker crafts a request containing malicious script (e.g., `<script>alert('XSS')</script>`) within a parameter that is directly written to the response."
+            },
+            {
+              "step": "Victim requests vulnerable page.",
+              "description": "A victim's browser requests the vulnerable page, which includes the attacker's injected script."
+            },
+            {
+              "step": "Browser executes script.",
+              "description": "The victim's browser renders the page and executes the malicious script in the context of the vulnerable application's domain."
+            }
+          ],
+          "impact": "Client-side code execution, session hijacking, defacement, redirection to malicious sites, data theft (e.g., cookies, local storage), and phishing attacks.",
+          "remediation": "Always use a templating engine (e.g., EJS, Pug, Handlebars) that automatically escapes HTML output when rendering user-supplied data. If direct writing is unavoidable, ensure all user input is contextually escaped using a robust HTML escaping library before being included in the response.",
+          "secureCodingPrinciple": "Output Encoding, Input Validation, Secure by Design",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Semgrep"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "7ae26c06-5d73-4e32-ade3-4676afb7e95e",
+          "title": "User data flows into the host portion of this manually-constructed HTML. This can introduce a Cross-Site-Scripting (XSS) vulnerability if this comes from user-provided input. Consider using a sanitization library such as DOMPurify to sanitize the HTML within.",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "Static Analysis Finding",
+          "source": "HYBRID"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "javascript.express.security.injection.raw-html-format.raw-html-format",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 36,
+              "endLine": 42,
+              "highlightLine": 39,
+              "codeSnippet": "\napp.get('/search', (req, res) => {\n  // Reflected XSS\n  res.send('<h1>Search results for: ' + req.query.q + '</h1>');\n});\n\napp.get('/api/users', (req, res) => {"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 39,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222119,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222119,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587242778,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785587242778,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "User-supplied data is directly incorporated into manually constructed HTML, specifically in the host portion, without proper sanitization, leading to a Cross-Site Scripting (XSS) vulnerability.",
+          "engineeringRootCause": "Manual construction of HTML strings with unvalidated user input, bypassing automatic escaping mechanisms of templating engines and allowing malicious HTML/script to be rendered.",
+          "attackPath": [
+            {
+              "step": "Attacker injects malicious HTML/script.",
+              "description": "An attacker provides input containing malicious HTML tags or script (e.g., `<img src=x onerror=alert(document.domain)>`) that is then embedded into the application's generated HTML."
+            },
+            {
+              "step": "Victim requests vulnerable page.",
+              "description": "A victim's browser requests the page containing the attacker's injected content."
+            },
+            {
+              "step": "Browser renders and executes.",
+              "description": "The victim's browser renders the page, executing the malicious script or rendering the malicious HTML in the context of the application's domain."
+            }
+          ],
+          "impact": "Client-side code execution, session hijacking, defacement, redirection to malicious sites, data theft (e.g., cookies, local storage), and phishing attacks.",
+          "remediation": "Use a robust HTML sanitization library like DOMPurify to clean user-supplied HTML before rendering it. Prefer templating engines that automatically escape output. Avoid constructing HTML strings manually with user input.",
+          "secureCodingPrinciple": "Output Encoding, Input Validation, Secure by Design",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Semgrep"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "201a0eb7-48d6-4051-a3f6-5950e45ab404",
+          "title": "Detected directly writing to a Response object from user-defined input. This bypasses any HTML escaping and may expose your application to a Cross-Site-scripting (XSS) vulnerability. Instead, use 'resp.render()' to render safely escaped HTML.",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "severity": "HIGH",
+          "confidence": "High",
+          "category": "Static Analysis Finding",
+          "source": "HYBRID"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "javascript.express.security.audit.xss.direct-response-write.direct-response-write",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 36,
+              "endLine": 42,
+              "highlightLine": 39,
+              "codeSnippet": "\napp.get('/search', (req, res) => {\n  // Reflected XSS\n  res.send('<h1>Search results for: ' + req.query.q + '</h1>');\n});\n\napp.get('/api/users', (req, res) => {"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 39,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222119,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222119,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587242778,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785587242778,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "The application directly writes user-controlled input to the HTTP response without proper HTML escaping, making it vulnerable to Cross-Site Scripting (XSS).",
+          "engineeringRootCause": "Failure to properly sanitize or escape user-supplied data before embedding it into the HTML output, bypassing built-in templating engine protections or direct output methods.",
+          "attackPath": [
+            {
+              "step": "Attacker injects script.",
+              "description": "An attacker crafts a request containing malicious script (e.g., `<script>alert('XSS')</script>`) within a parameter that is directly written to the response."
+            },
+            {
+              "step": "Victim requests vulnerable page.",
+              "description": "A victim's browser requests the vulnerable page, which includes the attacker's injected script."
+            },
+            {
+              "step": "Browser executes script.",
+              "description": "The victim's browser renders the page and executes the malicious script in the context of the vulnerable application's domain."
+            }
+          ],
+          "impact": "Client-side code execution, session hijacking, defacement, redirection to malicious sites, data theft (e.g., cookies, local storage), and phishing attacks.",
+          "remediation": "Always use a templating engine (e.g., EJS, Pug, Handlebars) that automatically escapes HTML output when rendering user-supplied data. If direct writing is unavoidable, ensure all user input is contextually escaped using a robust HTML escaping library before being included in the response.",
+          "secureCodingPrinciple": "Output Encoding, Input Validation, Secure by Design",
+          "cwe": "CWE-79",
+          "owaspCategory": "OWASP A03:2021-Injection",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Semgrep"
+        ]
+      },
+      {
+        "metadata": {
+          "id": "637a2139-a713-494f-85a9-fc39cfa57620",
+          "title": "The application redirects to a URL specified by user-supplied input `req` that is not validated. This could redirect users to malicious locations. Consider using an allow-list approach to validate URLs, or warn users they are being redirected to a third-party website.",
+          "cwe": "CWE-601",
+          "owaspCategory": "OWASP A01:2021-Broken Access Control",
+          "severity": "MEDIUM",
+          "confidence": "High",
+          "category": "Static Analysis Finding",
+          "source": "HYBRID"
+        },
+        "evidence": {
+          "strength": "HIGH",
+          "status": "VERIFIED"
+        },
+        "deterministic": {
+          "ruleMatch": "javascript.express.security.audit.express-open-redirect.express-open-redirect",
+          "trace": [
+            {
+              "file": "vulnerable-app.js",
+              "startLine": 46,
+              "endLine": 52,
+              "highlightLine": 49,
+              "codeSnippet": "\napp.get('/redirect', (req, res) => {\n  // Open Redirect\n  res.redirect(req.query.url);\n});\n\napp.post('/upload', (req, res) => {"
+            }
+          ],
+          "file": "vulnerable-app.js",
+          "lineNumber": 49,
+          "timeline": [
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FileDiscoveryStage",
+              "timestamp": 1785587001840,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587001840,
+              "status": "STARTED"
+            },
+            {
+              "stage": "StaticAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222118,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AIFallbackAnalysisStage",
+              "timestamp": 1785587222119,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222119,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceExtractionStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "EvidenceVerificationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "FindingNormalizationStage",
+              "timestamp": 1785587222121,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587222121,
+              "status": "STARTED"
+            },
+            {
+              "stage": "AISecurityAnalysisStage",
+              "timestamp": 1785587242778,
+              "status": "COMPLETED"
+            },
+            {
+              "stage": "CanonicalFindingBuilderStage",
+              "timestamp": 1785587242778,
+              "status": "STARTED"
+            }
+          ]
+        },
+        "aiAnalysis": {
+          "semanticExplanation": "The application redirects users to a URL specified by unvalidated user-supplied input (`req`), allowing an attacker to redirect victims to arbitrary malicious websites.",
+          "engineeringRootCause": "Failure to validate or sanitize user-controlled redirect URLs before performing a redirect, trusting external input for navigation.",
+          "attackPath": [
+            {
+              "step": "Attacker crafts malicious URL.",
+              "description": "An attacker crafts a URL to the vulnerable application that includes a malicious `redirect_to` or `next` parameter pointing to an attacker-controlled site."
+            },
+            {
+              "step": "Victim clicks malicious link.",
+              "description": "The attacker lures a victim into clicking this crafted URL, often through phishing or social engineering."
+            },
+            {
+              "step": "Application redirects victim.",
+              "description": "The vulnerable application, without validating the `redirect_to` parameter, redirects the victim's browser to the attacker-controlled site."
+            },
+            {
+              "step": "Victim lands on malicious site.",
+              "description": "The victim lands on the malicious site, potentially believing it's a legitimate part of the original application due to the trusted redirect, making them susceptible to phishing or malware."
+            }
+          ],
+          "impact": "Phishing attacks, malware distribution, credential theft, and bypassing security controls (e.g., referrer checks) by leveraging the trust of the legitimate domain.",
+          "remediation": "Implement an allow-list of trusted URLs for redirects. If redirects to external sites are necessary, warn the user before redirecting or ensure the target URL is strictly validated against a predefined set of safe domains. Avoid using user input directly in redirect headers.",
+          "secureCodingPrinciple": "Input Validation, Secure by Design, Principle of Least Privilege",
+          "cwe": "CWE-601",
+          "owaspCategory": "OWASP A01:2021-Broken Access Control",
+          "confidence": "High"
+        },
+        "supportingEngines": [
+          "Semgrep"
+        ]
+      }
+    ],
+    "metrics": {
+      "filesScanned": 1,
+      "filesIgnored": 0,
+      "findings": 6,
+      "verifiedFindings": 6,
+      "aiFindings": 0,
+      "falsePositivesRemoved": 0,
+      "pipelineDuration": 240939,
+      "semgrepDuration": 220278,
+      "aiDuration": 20657
+    }
+  },
+  "events": [
+    {
+      "id": "75ea3974-17e2-4784-9fd2-d466c2075915",
+      "timestamp": 1785587001840,
+      "stage": "FileDiscoveryStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "c36cb545-9f88-4cea-9f38-9250a7d89dfa",
+      "timestamp": 1785587001840,
+      "stage": "FileDiscoveryStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "e6fd972c-5fb7-4706-a46a-1306d2975069",
+      "timestamp": 1785587001840,
+      "stage": "StaticAnalysisStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "f6dabf67-2b91-4dd5-8c7b-2af988536b34",
+      "timestamp": 1785587222118,
+      "stage": "StaticAnalysisStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "4734cd29-7277-49e6-9710-2500f0fa7af2",
+      "timestamp": 1785587222118,
+      "stage": "AIFallbackAnalysisStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "b84126b5-a1d7-46cf-afaf-688ae960a9e3",
+      "timestamp": 1785587222119,
+      "stage": "AIFallbackAnalysisStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "0d40d83e-2b40-4fe1-8fa6-1d8e2aa13827",
+      "timestamp": 1785587222119,
+      "stage": "EvidenceExtractionStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "06b631e9-fa0d-4b7e-b891-9cd0773fa566",
+      "timestamp": 1785587222121,
+      "stage": "EvidenceExtractionStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "15a31fa2-249d-46f3-8586-702774591818",
+      "timestamp": 1785587222121,
+      "stage": "EvidenceVerificationStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "91de47c7-6e58-4bfa-9968-31eea07259f6",
+      "timestamp": 1785587222121,
+      "stage": "EvidenceVerificationStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "576eb14c-8781-4ee0-9c1e-5365427a8233",
+      "timestamp": 1785587222121,
+      "stage": "FindingNormalizationStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "356677b5-d032-473a-9256-cea32cbf040c",
+      "timestamp": 1785587222121,
+      "stage": "FindingNormalizationStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "df0d4bb7-4eb7-48c8-a568-a7162ac77b60",
+      "timestamp": 1785587222121,
+      "stage": "AISecurityAnalysisStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "8c4e90b7-bc98-49ff-9fdb-7d3a2a5a9635",
+      "timestamp": 1785587242778,
+      "stage": "AISecurityAnalysisStage",
+      "status": "COMPLETED"
+    },
+    {
+      "id": "c952bea7-37c8-429c-8841-ef3ab2db33b2",
+      "timestamp": 1785587242778,
+      "stage": "CanonicalFindingBuilderStage",
+      "status": "STARTED"
+    },
+    {
+      "id": "a4cc1b74-a615-4eb1-a10e-f99e26934948",
+      "timestamp": 1785587242779,
+      "stage": "CanonicalFindingBuilderStage",
+      "status": "COMPLETED"
+    }
+  ],
+  "errors": []
+}
