@@ -27,6 +27,9 @@ export const Routes = {
   
   // Dashboard Sections
   findings: () => "/dashboard/findings",
+  guardrails: () => "/dashboard/guardrails",
+  redTeam: () => "/dashboard/red-team",
+  compliance: () => "/dashboard/compliance",
   analytics: () => "/dashboard/analytics",
   copilot: () => "/dashboard/copilot",
   notifications: () => "/dashboard/notifications",

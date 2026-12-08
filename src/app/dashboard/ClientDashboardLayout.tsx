@@ -46,6 +46,9 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
     { href: Routes.repositoriesList(), label: "Repositories", icon: <FolderGit2 className="w-4 h-4" />, group: "Security" },
     { href: Routes.investigations(), label: "Investigations", icon: <Search className="w-4 h-4" />, group: "Security" },
     { href: Routes.findings(), label: "Findings", icon: <ShieldAlert className="w-4 h-4" />, group: "Security" },
+    { href: Routes.guardrails(), label: "Runtime Guardrails", icon: <ShieldCheck className="w-4 h-4" />, group: "Security" },
+    { href: Routes.redTeam(), label: "DAST Red-Team", icon: <Activity className="w-4 h-4" />, group: "Security" },
+    { href: Routes.compliance(), label: "Compliance", icon: <ShieldCheck className="w-4 h-4" />, group: "Security" },
     
     // Workspace Group
     { href: Routes.analytics(), label: "Analytics", icon: <BarChart2 className="w-4 h-4" />, group: "Workspace" },

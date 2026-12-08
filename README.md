@@ -215,3 +215,56 @@ If you discover a vulnerability, please do NOT open a public issue. Email `secur
 ## 📜 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+
+---
+
+## 🛡️ Runtime AI Security, DAST & Regulatory Compliance (v0.2+)
+
+ProofSec now extends beyond SAST into live AI runtime protection, continuous adversarial red-teaming, and automated regulatory compliance:
+
+### 1. Real-Time Runtime Guardrail & API Traffic Interceptor
+- **Modules:** `src/lib/guardrails/` (`detectors/promptInjection.ts`, `detectors/sensitiveData.ts`, `policyEngine.ts`, `proxyInterceptor.ts`, `guardrailStore.ts`)
+- **Capabilities:** Intercepts inbound prompts, tool-call arguments, and outbound model responses with sub-millisecond regex/heuristic detection for prompt injections, jailbreaks, indirect context poisoning, PII (email, Aadhaar, PAN, SSN, cards), and API keys/secrets.
+- **Policy Modes:** `block`, `redact` (offset-preserving `[REDACTED:<TYPE>]`), and `log-only` per workflow.
+- **API Endpoints:**
+  - `POST /api/guardrails/intercept`
+  - `GET /api/guardrails/events`
+  - `GET / PUT /api/guardrails/policies`
+- **Dashboard:** `/dashboard/guardrails`
+
+### 2. Dynamic DAST & Adversarial Red-Teaming Engine
+- **Modules:** `src/lib/dast/` (`suites/attackSuites.ts`, `dastRunner.ts`, `dastStore.ts`)
+- **Attack Categories:** `prompt_injection`, `system_prompt_extraction`, `tool_abuse`, `data_exfiltration`, `indirect_context_poisoning`.
+- **API Endpoints:** `POST /api/dast/scan`, `GET /api/dast/scan`
+- **Dashboard:** `/dashboard/red-team`
+
+### 3. Regulatory Compliance Engine (EU AI Act & India DPDP Act)
+- **Modules:** `src/lib/compliance/` (`controls/euAiAct.ts`, `controls/indiaDpdp.ts`, `complianceEngine.ts`)
+- **Frameworks:** EU AI Act (Articles 9, 12, 14, 15) & India Digital Personal Data Protection Act 2023 (Sections 4, 6, 8(5), 8(6), 8(7)).
+- **Exports:** JSON, Markdown (`.md`), and HTML (`.html`) via `GET /api/compliance/report?framework=ALL&format=md`
+- **Dashboard:** `/dashboard/compliance`
+
+### 4. Unified CLI Usage
+
+```bash
+# Start standalone Runtime Guardrail HTTP proxy
+npm run cli -- proxy --port 4010 --policy block --upstream https://api.openai.com/v1/chat/completions
+
+# Run Dynamic DAST Red-Team scan (supports live URLs or mock://vulnerable, mock://hardened)
+npm run cli -- dast --target mock://hardened
+
+# Inspect recent runtime guardrail events
+npm run cli -- events --limit 25 --action BLOCKED
+
+# Export EU AI Act & India DPDP compliance report
+npm run cli -- compliance --framework ALL --format md --out compliance-report.md
+```
+
+### 5. Running Tests & Checks
+
+```bash
+npm test            # Offline unit & integration suite (node:test via tsx)
+npx tsc --noEmit    # TypeScript strict typecheck
+npm run lint        # ESLint
+```

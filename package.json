@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",
-    "worker": "tsx src/lib/worker/runner.ts"
+    "worker": "tsx src/lib/worker/runner.ts",
+    "cli": "tsx src/cli/proofsec.ts",
+    "test": "tsx --test tests/unit/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
