@@ -1,6 +1,6 @@
 import { AnalysisContext } from "../../context/AnalysisContext";
 import { PipelineStage } from "../interfaces/PipelineStage";
-import { GeminiProvider } from "../../providers/GeminiProvider";
+import { AIProvider } from "../../providers/AIProvider";
 import fs from "fs/promises";
 import path from "path";
 
@@ -68,7 +68,7 @@ export class AIFallbackAnalysisStage implements PipelineStage {
   name = "AIFallbackAnalysisStage";
   isCritical = false;
 
-  constructor(private aiProvider: GeminiProvider) {}
+  constructor(private aiProvider: AIProvider) {}
 
   async execute(context: AnalysisContext): Promise<void> {
     // Only run if deterministic engines found nothing
@@ -104,15 +104,14 @@ export class AIFallbackAnalysisStage implements PipelineStage {
           const relativeName = filePath.startsWith(context.repositoryPath) 
             ? path.relative(context.repositoryPath, filePath).replace(/\\/g, '/')
             : path.basename(filePath);
-          const findings = await this.aiProvider.discoverVulnerabilities(
-            content,
-            relativeName
-          );
+          const findings = this.aiProvider.discoverVulnerabilities
+            ? await this.aiProvider.discoverVulnerabilities(content, relativeName)
+            : [];
           findings.forEach((f) => {
             f.source = "AI_DISCOVERED";
             f.file = filePath; // full path for evidence extraction
           });
-          context.rawEngineResults.push(...findings);
+          context.rawEngineResults.push(...(findings as unknown as typeof context.rawEngineResults));
           console.log(`[AIFallbackAnalysisStage] Found ${findings.length} findings in ${path.basename(filePath)}`);
         } catch (err: any) {
           console.error(`[AIFallbackAnalysisStage] Error scanning ${filePath}: ${err.message}`);

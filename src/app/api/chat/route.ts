@@ -1,9 +1,30 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 import { requireAuth } from "@/lib/auth/server";
+import { requireGeminiKey } from "@/lib/env";
+import { logger } from "@/lib/logger";
 
-// Initialize Gemini Client
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const ChatRequestSchema = z.object({
+  messages: z
+    .array(
+      z.object({
+        role: z.string().min(1),
+        content: z.string().min(1),
+      })
+    )
+    .min(1, "At least one message is required"),
+  context: z
+    .object({
+      title: z.string().optional(),
+      severity: z.string().optional(),
+      category: z.string().optional(),
+      rootCause: z.string().optional(),
+      unsafeCode: z.string().optional(),
+      recommendedFix: z.string().optional(),
+    })
+    .optional(),
+});
 
 const SYSTEM_PROMPT = `
 You are an expert Application Security Engineer acting as an AI Assistant within the ProofSec platform. 
@@ -19,27 +40,32 @@ export async function POST(req: Request) {
   if (!auth.ok) return auth.response;
 
   try {
-    const { messages, context } = await req.json();
-
-    if (!messages || messages.length === 0) {
-      return NextResponse.json({ error: "No messages provided" }, { status: 400 });
+    const rawBody = await req.json();
+    const parsed = ChatRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request payload", details: parsed.error.issues },
+        { status: 400 }
+      );
     }
 
-    // Construct the full prompt including the vulnerability context
+    const { messages, context } = parsed.data;
+    const ai = new GoogleGenAI({ apiKey: requireGeminiKey() });
+
     const fullContext = `
 Here is the context of the vulnerability we are discussing:
-Title: ${context?.title}
-Severity: ${context?.severity}
-Category: ${context?.category}
-Description: ${context?.rootCause}
+Title: ${context?.title ?? "N/A"}
+Severity: ${context?.severity ?? "N/A"}
+Category: ${context?.category ?? "N/A"}
+Description: ${context?.rootCause ?? "N/A"}
 Vulnerable Code:
-${context?.unsafeCode}
+${context?.unsafeCode ?? "N/A"}
 
 Recommended Fix:
-${context?.recommendedFix}
+${context?.recommendedFix ?? "N/A"}
 
 User Message History:
-${messages.map((m: any) => `${m.role === 'user' ? 'Developer' : 'AI Assistant'}: ${m.content}`).join('\n')}
+${messages.map((m) => `${m.role === "user" ? "Developer" : "AI Assistant"}: ${m.content}`).join("\n")}
 `;
 
     const response = await ai.models.generateContent({
@@ -48,28 +74,18 @@ ${messages.map((m: any) => `${m.role === 'user' ? 'Developer' : 'AI Assistant'}:
       config: {
         systemInstruction: SYSTEM_PROMPT,
         temperature: 0.5,
-      }
+      },
     });
 
-    const aiText = response.text;
-    
     return NextResponse.json({
       success: true,
       data: {
-        reply: aiText
-      }
+        reply: response.text,
+      },
     });
-
-  } catch (error: any) {
-    console.error(JSON.stringify({
-      route: "/api/chat",
-      message: error.message || "Internal server error",
-      stack: error.stack,
-      executionStage: "chat_completion"
-    }));
-    return NextResponse.json({
-      error: error.message || "Internal server error",
-      stack: process.env.NODE_ENV === "development" ? error.stack : undefined
-    }, { status: 500 });
+  } catch (error: unknown) {
+    logger.error("Chat completion error", error, { route: "/api/chat" });
+    const message = error instanceof Error ? error.message : "Internal server error";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

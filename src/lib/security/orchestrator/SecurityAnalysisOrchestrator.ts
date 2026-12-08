@@ -1,6 +1,7 @@
 import { AnalysisContext } from "../context/AnalysisContext";
 import { PipelineStage } from "../pipeline/interfaces/PipelineStage";
 import { TelemetryRecorder } from "../telemetry/TelemetryRecorder";
+import { logger } from "@/lib/logger";
 
 export class SecurityAnalysisOrchestrator {
   private stages: PipelineStage[] = [];
@@ -12,44 +13,40 @@ export class SecurityAnalysisOrchestrator {
   }
 
   async run(context: AnalysisContext): Promise<AnalysisContext> {
-    console.log(`[Pipeline] Starting ${this.stages.length}-stage pipeline.`);
+    logger.info("Starting security analysis pipeline", { stageCount: this.stages.length });
 
     for (const stage of this.stages) {
       const startMs = Date.now();
-      console.log(`[Pipeline] ▶ Stage: ${stage.name} | Critical: ${stage.isCritical}`);
+      logger.debug("Executing pipeline stage", { stage: stage.name, isCritical: stage.isCritical });
       this.telemetry.record(context, stage.name, "STARTED");
 
       try {
         await stage.execute(context);
         const durationMs = Date.now() - startMs;
-        console.log(`[Pipeline] ✓ Stage: ${stage.name} | Duration: ${durationMs}ms`);
+        logger.info("Completed pipeline stage", { stage: stage.name, durationMs });
         this.telemetry.record(context, stage.name, "COMPLETED");
-      } catch (error: any) {
+      } catch (error: unknown) {
         const durationMs = Date.now() - startMs;
-        const msg = error?.message || String(error);
-        console.error(
-          JSON.stringify({
-            stage: stage.name,
-            isCritical: stage.isCritical,
-            duration: durationMs,
-            error: msg,
-            stack: error?.stack,
-          })
-        );
-        this.telemetry.record(context, stage.name, "FAILED", msg);
-        context.errors.push({ stage: stage.name, error, message: msg });
+        const err = error instanceof Error ? error : new Error(String(error));
+        logger.error("Pipeline stage failed", err, {
+          stage: stage.name,
+          isCritical: stage.isCritical,
+          durationMs,
+        });
+        this.telemetry.record(context, stage.name, "FAILED", err.message);
+        context.errors.push({ stage: stage.name, error: err, message: err.message });
 
         if (stage.isCritical) {
-          throw new Error(`[Pipeline] Critical stage '${stage.name}' failed: ${msg}`);
+          throw new Error(`[Pipeline] Critical stage '${stage.name}' failed: ${err.message}`);
         }
-        // Non-critical: log and continue
-        console.warn(`[Pipeline] ⚠ Non-critical stage '${stage.name}' failed, continuing pipeline.`);
+        logger.warn("Non-critical stage failed; continuing pipeline", { stage: stage.name });
       }
     }
 
-    console.log(
-      `[Pipeline] Complete. Findings: ${context.canonicalFindings.length}. Errors: ${context.errors.length}.`
-    );
+    logger.info("Security analysis pipeline complete", {
+      findings: context.canonicalFindings.length,
+      errors: context.errors.length,
+    });
     return context;
   }
 }

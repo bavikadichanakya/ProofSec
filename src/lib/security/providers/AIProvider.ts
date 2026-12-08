@@ -13,5 +13,6 @@ export interface AIAnalysis {
 export interface AIProvider {
     initialize(): Promise<void>;
     analyze(input: VerifiedEvidence[]): Promise<AIAnalysis[]>;
+    discoverVulnerabilities?(code: string, fileName: string): Promise<Array<Record<string, unknown>>>;
     dispose(): Promise<void>;
 }

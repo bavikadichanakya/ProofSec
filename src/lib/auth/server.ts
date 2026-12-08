@@ -5,6 +5,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { getEnv } from "@/lib/env";
 import { NextResponse } from "next/server";
 
 export type AuthResult =
@@ -51,6 +52,49 @@ export async function requireAuth(): Promise<AuthResult> {
     userId: user.id,
     organizationId: organizationIds[0],
     organizationIds,
+  };
+}
+
+/**
+ * Authorizes either a bearer API_SECRET_TOKEN / x-api-key (for CLI & service-to-service
+ * traffic) or a standard Supabase user session. When neither API_SECRET_TOKEN nor
+ * Supabase is configured in local/offline dev mode, allows local requests cleanly.
+ */
+export async function requireApiOrSessionAuth(req: Request): Promise<AuthResult> {
+  const env = getEnv();
+  const authHeader = req.headers.get("authorization");
+  const apiKeyHeader = req.headers.get("x-api-key");
+
+  if (env.API_SECRET_TOKEN) {
+    if (
+      authHeader === `Bearer ${env.API_SECRET_TOKEN}` ||
+      apiKeyHeader === env.API_SECRET_TOKEN
+    ) {
+      return {
+        ok: true,
+        userId: "api-token-principal",
+        organizationId: "default-org",
+        organizationIds: ["default-org"],
+      };
+    }
+  }
+
+  if (env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return requireAuth();
+  }
+
+  if (env.API_SECRET_TOKEN) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+
+  return {
+    ok: true,
+    userId: "local-dev-principal",
+    organizationId: "default-org",
+    organizationIds: ["default-org"],
   };
 }
 

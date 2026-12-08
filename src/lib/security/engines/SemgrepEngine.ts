@@ -5,23 +5,23 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import path from "path";
 import fs from "fs/promises";
+import { getEnv } from "@/lib/env";
+import { logger } from "@/lib/logger";
 
 const execFileAsync = promisify(execFile);
 
-// Resolve the semgrep config YAML path relative to the project root (process.cwd()),
-// NOT relative to __dirname which in Next.js Turbopack points into .next/
-function resolveSemgrepConfig(): string | null {
+async function resolveSemgrepConfig(): Promise<string | null> {
   const candidates = [
     path.join(process.cwd(), "semgrep.yml"),
     path.join(process.cwd(), "semgrep.yaml"),
     path.join(process.cwd(), ".semgrep.yml"),
   ];
-  for (const c of candidates) {
+  for (const candidate of candidates) {
     try {
-      require("fs").statSync(c);
-      return c;
+      await fs.stat(candidate);
+      return candidate;
     } catch {
-      // not found
+      // candidate does not exist
     }
   }
   return null;
@@ -33,49 +33,50 @@ export class SemgrepEngine implements SecurityEnginePlugin {
   async scan(context: AnalysisContext): Promise<RawEngineResult[]> {
     if (!context.repositoryPath) return [];
 
-    const semgrepBin = process.env.SEMGREP_BIN_PATH || "semgrep";
+    const semgrepBin = getEnv().SEMGREP_BIN_PATH;
 
-    // Check if semgrep is available before attempting to run it
     try {
       await execFileAsync(semgrepBin, ["--version"]);
     } catch {
-      console.warn(`[SemgrepEngine] semgrep not found at '${semgrepBin}'. Skipping static analysis. Set SEMGREP_BIN_PATH env var if semgrep is installed elsewhere.`);
+      logger.warn("Semgrep binary not available; skipping static analysis", { semgrepBin });
       return [];
     }
 
-    const semgrepConfigPath = resolveSemgrepConfig();
+    const semgrepConfigPath = await resolveSemgrepConfig();
 
-    // Build args: always use --config auto, optionally add local config
     const args = [
       "scan",
-      "--config", "auto",
+      "--config",
+      "auto",
       "--json",
-      "--timeout", "120",
-      "--max-memory", "1024",
+      "--timeout",
+      "120",
+      "--max-memory",
+      "1024",
       context.repositoryPath,
     ];
 
     if (semgrepConfigPath) {
       args.splice(2, 0, "--config", semgrepConfigPath);
-      console.log(`[SemgrepEngine] Using custom config: ${semgrepConfigPath}`);
+      logger.info("Using custom Semgrep config", { semgrepConfigPath });
     }
 
-    console.log(`[SemgrepEngine] Running: ${semgrepBin} ${args.join(" ")}`);
+    logger.info("Running Semgrep scan", { semgrepBin, target: context.repositoryPath });
 
     let semgrepOutput = "";
     try {
       const { stdout } = await execFileAsync(semgrepBin, args, {
-        maxBuffer: 50 * 1024 * 1024, // 50MB
-        timeout: 180_000, // 3 min
+        maxBuffer: 50 * 1024 * 1024,
+        timeout: 180_000,
       });
       semgrepOutput = stdout;
-    } catch (error: any) {
-      // Semgrep exits with code 1 when it finds issues — stdout still contains JSON
-      if (error.stdout) {
-        semgrepOutput = error.stdout;
-        console.log(`[SemgrepEngine] Semgrep exited with code ${error.code} (normal when findings exist)`);
+    } catch (error: unknown) {
+      const err = error as { stdout?: string; code?: number; message?: string };
+      if (err.stdout) {
+        semgrepOutput = err.stdout;
+        logger.debug("Semgrep exited with findings", { exitCode: err.code });
       } else {
-        console.error(`[SemgrepEngine] Execution failed: ${error.message}`);
+        logger.error("Semgrep execution failed", error);
         return [];
       }
     }
@@ -86,7 +87,7 @@ export class SemgrepEngine implements SecurityEnginePlugin {
     try {
       const parsed = JSON.parse(semgrepOutput);
       const results = parsed.results || [];
-      console.log(`[SemgrepEngine] Parsed ${results.length} findings from Semgrep`);
+      logger.info("Parsed Semgrep findings", { count: results.length });
       for (const r of results) {
         findings.push({
           engine: "Semgrep",
@@ -107,9 +108,10 @@ export class SemgrepEngine implements SecurityEnginePlugin {
           source: "STATIC",
         });
       }
-    } catch (e: any) {
-      console.error(`[SemgrepEngine] Failed to parse JSON output: ${e.message}`);
-      console.error(`[SemgrepEngine] Raw output (first 500 chars): ${semgrepOutput.slice(0, 500)}`);
+    } catch (error) {
+      logger.error("Failed to parse Semgrep JSON output", error, {
+        preview: semgrepOutput.slice(0, 300),
+      });
     }
 
     return findings;

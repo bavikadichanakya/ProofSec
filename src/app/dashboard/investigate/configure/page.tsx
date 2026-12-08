@@ -105,7 +105,7 @@ export default function ConfigureInvestigationPage() {
       
       if (res.ok || res.status === 202) {
         const data = await res.json();
-        router.push(Routes.investigatePipeline(data.repositoryId || repoId || owner, selectedBranch, data.investigationId));
+        router.push(Routes.investigatePipeline(data.repositoryId || repo || owner, selectedBranch, data.investigationId));
       } else {
         const err = await res.json();
         toast({ variant: "error", title: "Failed to start investigation", description: err.error || err.details || "Unknown error" });
