@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UploadCloud, Link as LinkIcon, Search, Lock, Globe, Clock, ChevronRight, GitBranch, Terminal } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useReveal } from "@/lib/gsap/hooks";
 import { createClient } from "@/lib/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 import { Routes } from "@/lib/routes";
 import { useToast } from "@/components/ui/toast";
+import { SpotlightCard } from "@/components/ui/motion-primitives";
 
 const Github = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -41,13 +41,10 @@ export default function InvestigatePage() {
   
   const router = useRouter();
   const { toast } = useToast();
-  const headerRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
 
-  useReveal(headerRef, { y: 20, opacity: 0, duration: 0.5 });
-  useReveal(cardRef, { y: 30, opacity: 0, duration: 0.6, delay: 0.1 });
-
-  const supabase = createClient();
+  const hasSupabase = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
 
   // Stable refs used as in-memory caches (no SSR issues)
   const cachedRepos = useRef<any[] | null>(null);
@@ -55,6 +52,12 @@ export default function InvestigatePage() {
 
   useEffect(() => {
     async function loadGitHubRepos() {
+      if (!hasSupabase) {
+        setIsLoadingRepos(false);
+        return;
+      }
+
+      const supabase = createClient();
       if (cachedRepos.current) {
         setRepositories(cachedRepos.current);
         setIsLoadingRepos(false);
@@ -88,7 +91,7 @@ export default function InvestigatePage() {
     }
     
     loadGitHubRepos();
-  }, [supabase.auth]);
+  }, [hasSupabase]);
 
   const filteredRepos = useMemo(() => {
     if (!searchQuery) return repositories;
@@ -175,13 +178,13 @@ export default function InvestigatePage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div ref={headerRef}>
+      <div>
         <h1 className="text-3xl font-heading font-semibold tracking-tight text-foreground">New Investigation</h1>
         <p className="text-muted-foreground mt-1 text-[15px]">Select a target repository to begin the security analysis.</p>
       </div>
 
-      <div ref={cardRef}>
-        <Card className="border-border-subtle shadow-md">
+      <SpotlightCard>
+        <Card className="border-0 bg-transparent shadow-none">
           <CardHeader className="bg-surface/50 border-b border-border-subtle">
             <CardTitle>Import Source</CardTitle>
             <CardDescription>Choose how you want to import your codebase.</CardDescription>
@@ -275,7 +278,12 @@ export default function InvestigatePage() {
                     <p className="text-sm text-muted-foreground max-w-md mb-6">
                       Your GitHub OAuth session expired. Re-authenticate to list your repositories, or paste a public URL.
                     </p>
-                    <Button onClick={() => supabase.auth.signInWithOAuth({ provider: 'github' })}>
+                    <Button
+                      onClick={() => {
+                        if (!hasSupabase) return;
+                        createClient().auth.signInWithOAuth({ provider: 'github' });
+                      }}
+                    >
                       <Github className="w-4 h-4 mr-2" />
                       Reconnect GitHub
                     </Button>
@@ -322,7 +330,7 @@ export default function InvestigatePage() {
             </Tabs>
           </CardContent>
         </Card>
-      </div>
+      </SpotlightCard>
     </div>
   );
 }

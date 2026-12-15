@@ -16,8 +16,17 @@ async function extractZipSafely(zipPath: string, extractDir: string): Promise<vo
 
   for (const entry of zip.getEntries()) {
     const entryName = entry.entryName;
-    if (entryName.includes("..") || entryName.startsWith("/") || entryName.startsWith("\\")) {
+    if (
+      entryName.includes("\0") ||
+      entryName.includes("..") ||
+      entryName.startsWith("/") ||
+      entryName.startsWith("\\")
+    ) {
       throw new Error("Invalid ZIP entry detected: Possible Zip Slip attack");
+    }
+    const unixMode = (entry.header.attr >>> 16) & 0o170000;
+    if (unixMode === 0o120000) {
+      throw new Error("Invalid ZIP entry detected: Symlinks are not permitted");
     }
     const targetPath = path.resolve(extractDir, entryName);
     if (!targetPath.startsWith(resolvedRoot + path.sep) && targetPath !== resolvedRoot) {

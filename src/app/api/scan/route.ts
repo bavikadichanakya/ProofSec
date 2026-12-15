@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
 import { z } from "zod";
 import { TelemetryRecorder } from "../../../lib/security/telemetry/TelemetryRecorder";
 import { AnalysisContext } from "../../../lib/security/context/AnalysisContext";
@@ -44,10 +45,25 @@ export async function POST(req: Request) {
   }
 
   const env = getEnv();
-  const authHeader = req.headers.get("authorization");
-  if (env.API_SECRET_TOKEN && authHeader !== `Bearer ${env.API_SECRET_TOKEN}`) {
-    logger.warn("Unauthorized scan attempt", { ip });
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
+  if (env.NODE_ENV === "production" && !env.API_SECRET_TOKEN) {
+    logger.error("API_SECRET_TOKEN is not configured in production");
+    return NextResponse.json(
+      { error: "Server misconfigured: API_SECRET_TOKEN is required" },
+      { status: 503, headers }
+    );
+  }
+
+  if (env.API_SECRET_TOKEN) {
+    const authHeader = req.headers.get("authorization") || "";
+    const expectedHeader = `Bearer ${env.API_SECRET_TOKEN}`;
+    const providedDigest = crypto.createHash("sha256").update(authHeader, "utf8").digest();
+    const expectedDigest = crypto.createHash("sha256").update(expectedHeader, "utf8").digest();
+    const isAuthorized = crypto.timingSafeEqual(providedDigest, expectedDigest);
+
+    if (!isAuthorized) {
+      logger.warn("Unauthorized scan attempt", { ip });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
+    }
   }
 
   const workspaceManager = new WorkspaceManager();

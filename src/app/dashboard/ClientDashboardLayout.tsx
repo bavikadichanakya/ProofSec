@@ -20,11 +20,12 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { useGSAPTimeline } from "@/lib/gsap/hooks";
 import { NavigationMenu, NavigationItem } from "@/components/ui/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Routes } from "@/lib/routes";
 import { GlobalSearch } from "@/components/ui/global-search";
+import { LiveBackground } from "@/components/ui/live-background";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 interface ClientDashboardLayoutProps {
   children: React.ReactNode;
@@ -34,7 +35,7 @@ interface ClientDashboardLayoutProps {
 export default function ClientDashboardLayout({ children, user }: ClientDashboardLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   
   const sidebarRef = useRef<HTMLElement>(null);
@@ -61,17 +62,6 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
     { href: "/dashboard/admin/health", label: "Health", icon: <Activity className="w-4 h-4" />, group: "Administration" },
     { href: "/dashboard/admin/queue", label: "Queue", icon: <Server className="w-4 h-4" />, group: "Administration" },
   ];
-
-  // Animate sidebar links stagger on mount
-  useGSAPTimeline((tl) => {
-    if (navRef.current) {
-      tl.fromTo(
-        navRef.current.children,
-        { x: -10, opacity: 0 },
-        { x: 0, opacity: 1, stagger: 0.05, duration: 0.4, ease: "power2.out" }
-      );
-    }
-  }, []);
 
   const handleLogout = async () => {
     try {
@@ -117,29 +107,31 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
           isSidebarOpen ? "w-[260px]" : "w-[72px]"
         )}
       >
-        <div className={cn("flex items-center border-b border-border-subtle h-16", isSidebarOpen ? "px-6 justify-between" : "px-4 justify-center")}>
+        <div className={cn("flex items-center border-b border-border-subtle h-14 shrink-0", isSidebarOpen ? "px-4 justify-between" : "px-2 justify-center gap-1")}>
           {isSidebarOpen ? (
-            <div className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <ShieldCheck className="w-5 h-5 text-foreground shrink-0" />
-              <span>ProofSec <span className="text-muted-foreground">XAI</span></span>
-            </div>
+            <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>ProofSec <span className="text-muted-foreground font-normal">XAI</span></span>
+            </Link>
           ) : (
-            <ShieldCheck className="w-5 h-5 text-foreground shrink-0" />
+            <Link href="/" title="ProofSec XAI">
+              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+            </Link>
           )}
           
-          <button 
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
-            className={cn(
-              "p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              !isSidebarOpen && "absolute -right-3.5 top-5 bg-surface border border-border-subtle rounded-full shadow-sm z-50"
-            )}
-            title={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
-          >
-            {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {isSidebarOpen && <ThemeToggle className="w-7 h-7" />}
+            <button 
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+              title={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+            >
+              {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 px-3 py-4 overflow-hidden">
+        <div className="flex-1 px-2.5 py-3 overflow-y-auto">
           <NavigationMenu ref={navRef}>
             {links.map((link, i) => {
               const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
@@ -215,10 +207,10 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden relative">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden relative bg-background text-foreground">
+        <LiveBackground subtle />
         <GlobalSearch />
-        <div className="absolute top-0 w-full h-[150px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none -z-10" />
-        <div className="p-4 sm:p-8 w-full">
+        <div className="relative z-10 p-4 sm:p-6 lg:p-8 w-full">
           {children}
         </div>
       </main>

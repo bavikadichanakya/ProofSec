@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { ShieldCheck, Download, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SpotlightCard } from "@/components/ui/motion-primitives";
 
 interface ControlItem {
   controlId: string;
@@ -55,11 +56,11 @@ export default function CompliancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-emerald-400" />
+          <h1 className="text-2xl font-heading font-semibold text-foreground flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-emerald-500" />
             Regulatory Compliance (EU AI Act & India DPDP)
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Live control posture mapped from Runtime Guardrails, Audit Logs, and DAST Red-Teaming evidence.
           </p>
         </div>
@@ -68,7 +69,7 @@ export default function CompliancePage() {
           <select
             value={framework}
             onChange={(e) => setFramework(e.target.value as "ALL" | "EU_AI_ACT" | "INDIA_DPDP")}
-            className="rounded-md bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100"
+            className="rounded-md bg-background border border-border px-3 py-2 text-sm text-foreground"
           >
             <option value="ALL">All Frameworks</option>
             <option value="EU_AI_ACT">EU AI Act</option>
@@ -95,29 +96,29 @@ export default function CompliancePage() {
       {report && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-              <div className="text-xs text-zinc-400">Overall Score</div>
-              <div className="text-2xl font-bold text-white mt-1">{report.overallScore}%</div>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-              <div className="text-xs text-zinc-400">Posture</div>
-              <div className="text-lg font-semibold text-emerald-400 mt-1">
+            <SpotlightCard className="p-4">
+              <div className="text-xs text-muted-foreground">Overall Score</div>
+              <div className="text-2xl font-bold text-foreground mt-1">{report.overallScore}%</div>
+            </SpotlightCard>
+            <SpotlightCard className="p-4">
+              <div className="text-xs text-muted-foreground">Posture</div>
+              <div className="text-lg font-semibold text-emerald-500 mt-1">
                 {report.overallPosture}
               </div>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-              <div className="text-xs text-zinc-400">Controls (Pass / Partial / Fail)</div>
-              <div className="text-lg font-semibold text-white mt-1">
+            </SpotlightCard>
+            <SpotlightCard className="p-4">
+              <div className="text-xs text-muted-foreground">Controls (Pass / Partial / Fail)</div>
+              <div className="text-lg font-semibold text-foreground mt-1">
                 {report.summary.passedControls} / {report.summary.partialControls} /{" "}
                 {report.summary.failedControls}
               </div>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-              <div className="text-xs text-zinc-400">Telemetry & Scans</div>
-              <div className="text-lg font-semibold text-white mt-1">
+            </SpotlightCard>
+            <SpotlightCard className="p-4">
+              <div className="text-xs text-muted-foreground">Telemetry & Scans</div>
+              <div className="text-lg font-semibold text-foreground mt-1">
                 {report.summary.totalGuardrailEvents} events • {report.summary.totalDastScans} scans
               </div>
-            </div>
+            </SpotlightCard>
           </div>
 
           <div className="space-y-3">

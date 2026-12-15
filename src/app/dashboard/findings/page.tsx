@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
+import { SpotlightCard } from "@/components/ui/motion-primitives";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,28 +89,46 @@ export default function FindingsPage() {
       <Card className="border-border-subtle bg-surface/50">
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row justify-between gap-4">
-            <div className="flex items-center gap-4 flex-1">
+            <div className="flex flex-col md:flex-row md:items-center gap-3 flex-1">
               <div className="relative w-full max-w-sm">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                 <Input 
                   placeholder="Search vulnerabilities, CWEs..." 
-                  className="pl-9 bg-background/50"
+                  className="pl-10 bg-background/50"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                 />
               </div>
-              <Select value={severityFilter} onValueChange={(v) => setSeverityFilter(v || "all")}>
-                <SelectTrigger className="w-[180px] bg-background/50">
-                  <SelectValue placeholder="Filter by severity" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Severities</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Severity filter">
+                {[
+                  { id: "all", label: "All" },
+                  { id: "critical", label: "Critical" },
+                  { id: "high", label: "High" },
+                  { id: "medium", label: "Medium" },
+                  { id: "low", label: "Low" },
+                ].map((pill) => {
+                  const active = severityFilter === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setSeverityFilter(pill.id)}
+                      className={`relative px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                        active ? "text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="findings-severity-pill"
+                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                          className="absolute inset-0 rounded-full bg-zinc-800 border border-zinc-700"
+                        />
+                      )}
+                      <span className="relative z-10">{pill.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </CardHeader>
@@ -134,7 +154,7 @@ export default function FindingsPage() {
           ) : (
             <div className="grid gap-3">
               {findings.map((finding) => (
-                <div key={finding.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-border-subtle bg-background/50 hover:bg-surface-hover hover:border-primary/30 transition-all group">
+                <SpotlightCard key={finding.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between">
                   <div className="flex items-start gap-4">
                     <div className="mt-1">
                       {getRiskIcon(finding.severity)}
@@ -185,7 +205,7 @@ export default function FindingsPage() {
                       <span className="text-xs text-muted-foreground">Orphaned Finding</span>
                     )}
                   </div>
-                </div>
+                </SpotlightCard>
               ))}
             </div>
           )}

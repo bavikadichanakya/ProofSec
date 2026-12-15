@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useCallback, memo } from "react";
+import React, { useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useWorkspace } from "./WorkspaceContext";
+import { useInViewPause } from "@/components/ui/motion-primitives";
 import { ShieldAlert, AlertTriangle, Bug, ArrowRight, ShieldCheck } from "lucide-react";
 
 const ReactFlow = dynamic(() => import("@xyflow/react").then((mod) => mod.ReactFlow), { ssr: false });
@@ -13,6 +14,8 @@ import "@xyflow/react/dist/style.css";
 // Memoized interactive risk nodes synchronized with workspace selections
 export const WorkspaceRiskMap: React.FC = () => {
   const { issues, selectFile, selectFinding, selectedFinding } = useWorkspace();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isInView = useInViewPause(containerRef);
 
   const { nodes, edges } = useMemo(() => {
     if (!issues || issues.length === 0) {
@@ -189,8 +192,8 @@ export const WorkspaceRiskMap: React.FC = () => {
   );
 
   return (
-    <div className="w-full h-full bg-background relative overflow-hidden">
-      <div className="absolute top-4 left-4 z-10 bg-surface/90 backdrop-blur border border-border-subtle p-3 rounded-xl shadow-lg pointer-events-none">
+    <div ref={containerRef} className="w-full h-full bg-background relative overflow-hidden">
+      <div className="absolute top-4 left-4 z-10 bg-surface/90 backdrop-blur-md border border-border-subtle p-3 rounded-xl shadow-lg pointer-events-none">
         <h4 className="text-xs font-heading font-bold text-foreground flex items-center gap-1.5">
           <span>🎯 Interactive Risk Map Synchronization</span>
         </h4>
@@ -208,7 +211,7 @@ export const WorkspaceRiskMap: React.FC = () => {
         maxZoom={1.8}
         defaultEdgeOptions={{ type: "smoothstep" }}
       >
-        <Background color="hsl(var(--border-subtle))" gap={20} />
+        {isInView && <Background color="hsl(var(--border-subtle))" gap={20} />}
         <Controls className="bg-surface border border-border rounded-lg shadow-md overflow-hidden" />
       </ReactFlow>
     </div>

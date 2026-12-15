@@ -49,8 +49,14 @@ rules:
           - pattern: req.body
           - pattern: req.params
     pattern-sinks:
-      - pattern: $EXEC(...)
-      - requires: EXEC_FUNCTION
+      - pattern-either:
+          - pattern: exec(...)
+          - pattern: execSync(...)
+          - pattern: spawn(...)
+          - pattern: spawnSync(...)
+          - pattern: execFile(...)
+          - pattern: child_process.exec(...)
+          - pattern: child_process.execSync(...)
     pattern-sanitizers:
       - pattern: $SANITIZE(...)
     message: "Untrusted input passed directly to an OS command execution sink."

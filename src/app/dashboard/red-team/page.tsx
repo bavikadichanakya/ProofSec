@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Activity, Play, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { SpotlightCard, MagneticButton } from "@/components/ui/motion-primitives";
 
 interface ProbeResultItem {
   probeId: string;
@@ -68,42 +68,46 @@ export default function RedTeamPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Activity className="w-6 h-6 text-rose-400" />
+        <h1 className="text-2xl font-heading font-semibold text-foreground flex items-center gap-2">
+          <Activity className="w-6 h-6 text-rose-500" />
           Dynamic DAST & Adversarial Red-Teaming
         </h1>
-        <p className="text-sm text-zinc-400 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Actively probe live AI agents for prompt injection, system-prompt leakage, tool abuse, and data exfiltration.
         </p>
       </div>
 
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col sm:flex-row gap-3 items-end">
+      <SpotlightCard className="p-5 flex flex-col sm:flex-row gap-3 items-end">
         <div className="flex-1 w-full">
-          <label className="text-xs text-zinc-400 block mb-1">
+          <label className="text-xs text-muted-foreground block mb-1">
             Target Agent Endpoint (or mock://vulnerable, mock://hardened)
           </label>
           <input
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
-            className="w-full rounded-md bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 font-mono"
+            className="w-full rounded-md bg-background border border-border px-3 py-2 text-sm text-foreground font-mono"
           />
         </div>
-        <Button onClick={handleRunScan} disabled={running} className="gap-2">
-          <Play className="w-4 h-4" />
+        <MagneticButton
+          onClick={handleRunScan}
+          disabled={running}
+          className="h-9 px-4 rounded-full bg-foreground text-background text-sm font-medium shrink-0"
+        >
+          <Play className="w-3.5 h-3.5" />
           {running ? "Running Probes..." : "Launch Red-Team Scan"}
-        </Button>
-      </div>
+        </MagneticButton>
+      </SpotlightCard>
 
       {latest && (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
+        <SpotlightCard className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-white">Latest Scan: {latest.targetUrl}</h2>
-              <p className="text-xs text-zinc-400">
+              <h2 className="text-lg font-heading font-semibold text-foreground">Latest Scan: {latest.targetUrl}</h2>
+              <p className="text-xs text-muted-foreground">
                 Scan ID: {latest.scanId} • Pass Rate: {latest.passRate}% ({latest.passedProbes}/{latest.totalProbes})
               </p>
             </div>
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-zinc-200">
+            <span className="px-3 py-1 rounded-full text-xs font-mono bg-surface-active border border-border text-foreground">
               Overall Risk: {latest.overallRisk}
             </span>
           </div>
@@ -135,7 +139,7 @@ export default function RedTeamPage() {
               </div>
             ))}
           </div>
-        </div>
+        </SpotlightCard>
       )}
     </div>
   );

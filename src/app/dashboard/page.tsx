@@ -6,33 +6,39 @@ import { Button } from "@/components/ui/button";
 import { ShieldAlert, CheckCircle2, FileCode2, ArrowRight, Shield, Globe, Lock, GitBranch, Clock, Terminal, Plus, FolderGit2, Link as LinkIcon, UploadCloud, ChevronRight, Activity, Zap } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { useReveal, useGSAPTimeline } from "@/lib/gsap/hooks";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 import { ScanConfigurationModal } from "@/components/investigate/ScanConfigurationModal";
 import { Routes } from "@/lib/routes";
+import { SpotlightCard } from "@/components/ui/motion-primitives";
+import { TutorialButton } from "@/components/ui/tutorial-modal";
 
 export default function DashboardPage() {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  
   const [profile, setProfile] = useState<any>(null);
   const [repositories, setRepositories] = useState<any[]>([]);
   const [investigations, setInvestigations] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
-  const supabase = createClient();
-
-  useReveal(headerRef, { y: 20, opacity: 0, duration: 0.5 });
-  useReveal(actionsRef, { y: 20, opacity: 0, delay: 0.1, duration: 0.5 });
-  useReveal(contentRef, { y: 20, opacity: 0, delay: 0.2, duration: 0.5 });
 
   useEffect(() => {
     async function loadDashboardData() {
       setIsLoading(true);
-      
+
+      const hasSupabase = Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      );
+
+      if (!hasSupabase) {
+        setProfile({
+          name: "Local Developer",
+          email: "local@proofsec.dev",
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      const supabase = createClient();
+
       // Load user profile
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
@@ -67,69 +73,106 @@ export default function DashboardPage() {
     }
     
     loadDashboardData();
-  }, [supabase.auth]);
+  }, []);
 
   return (
     <div className="space-y-10 max-w-7xl mx-auto pb-12">
       
       {/* 1. Welcome Header */}
-      <div ref={headerRef} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border-subtle pb-6">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-5">
+        <div className="flex items-center gap-3.5">
           {profile?.avatar ? (
-            <img src={profile.avatar} alt="Avatar" className="w-12 h-12 rounded-full border border-border-subtle shadow-sm" />
+            <img src={profile.avatar} alt="Avatar" className="w-10 h-10 rounded-full border border-border shadow-sm" />
           ) : (
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-              <span className="text-xl font-bold text-primary">{profile?.name?.charAt(0).toUpperCase() || 'U'}</span>
+            <div className="w-10 h-10 rounded-full bg-cyan-500/10 flex items-center justify-center border border-cyan-500/30">
+              <span className="text-sm font-bold text-cyan-600 dark:text-cyan-300">{profile?.name?.charAt(0).toUpperCase() || 'U'}</span>
             </div>
           )}
           <div>
-            <h1 className="text-2xl font-heading font-semibold tracking-tight text-foreground">
+            <h1 className="text-xl sm:text-2xl font-heading font-semibold tracking-tight text-foreground">
               Welcome back, {profile?.name || 'Developer'}
             </h1>
-            <div className="flex items-center text-sm text-muted-foreground mt-1 gap-2">
-              <span className="bg-surface-active px-2 py-0.5 rounded text-xs font-mono border border-border-subtle flex items-center">
-                <Globe className="w-3 h-3 mr-1" /> Default Organization
+            <div className="flex items-center text-xs text-muted-foreground mt-1 gap-2">
+              <span className="bg-surface px-2 py-0.5 rounded font-mono border border-border flex items-center">
+                <Globe className="w-3 h-3 mr-1.5 text-emerald-500" /> Default Organization
               </span>
             </div>
           </div>
         </div>
-        <Link href={Routes.investigate()}>
-          <Button size="lg" className="shadow-md shadow-primary/10 hover:-translate-y-0.5 transition-transform font-semibold">
-            <Zap className="mr-2 w-4 h-4" />
-            New Investigation
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <TutorialButton className="h-9 px-3.5 rounded-full" />
+          <Link href={Routes.investigate()}>
+            <Button className="bg-foreground text-background hover:bg-foreground/90 shadow-sm font-medium h-9 px-4 rounded-full">
+              <Zap className="mr-1.5 w-4 h-4" />
+              New Investigation
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* 2. Quick Actions */}
-      <div ref={actionsRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <QuickActionCard 
-          icon={<FolderGit2 className="w-5 h-5" />} 
+          icon={<FolderGit2 className="w-4 h-4 text-cyan-500" />} 
           title="Connect GitHub" 
           description="Install app and sync repositories" 
           href={Routes.investigate()}
         />
         <QuickActionCard 
-          icon={<LinkIcon className="w-5 h-5" />} 
+          icon={<LinkIcon className="w-4 h-4 text-cyan-500" />} 
           title="Paste URL" 
           description="Analyze a public repository" 
           href={Routes.investigate()}
         />
         <QuickActionCard 
-          icon={<UploadCloud className="w-5 h-5" />} 
+          icon={<UploadCloud className="w-4 h-4 text-emerald-500" />} 
           title="Upload ZIP" 
           description="Analyze offline codebase" 
           href={Routes.investigate()}
         />
         <QuickActionCard 
-          icon={<FileCode2 className="w-5 h-5" />} 
+          icon={<FileCode2 className="w-4 h-4 text-amber-500" />} 
           title="Recent Results" 
           description="View latest findings" 
           href={Routes.investigations()}
         />
       </div>
 
-      <div ref={contentRef} className="space-y-10">
+      {/* 2b. Runtime & Compliance Engines */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <Link href={Routes.guardrails()}>
+          <SpotlightCard className="p-4 h-full cursor-pointer">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">RUNTIME GUARDRAILS</span>
+              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+            </div>
+            <div className="text-sm font-semibold text-foreground">Prompt &amp; PII Interceptor</div>
+            <p className="text-xs text-muted-foreground mt-1">Simulate block, redact, and log-only policies locally.</p>
+          </SpotlightCard>
+        </Link>
+        <Link href={Routes.redTeam()}>
+          <SpotlightCard className="p-4 h-full cursor-pointer">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs font-mono text-rose-600 dark:text-rose-400">DAST RED-TEAM</span>
+              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+            </div>
+            <div className="text-sm font-semibold text-foreground">Adversarial Attack Suites</div>
+            <p className="text-xs text-muted-foreground mt-1">Probe live endpoints or mock://vulnerable &amp; mock://hardened.</p>
+          </SpotlightCard>
+        </Link>
+        <Link href={Routes.compliance()}>
+          <SpotlightCard className="p-4 h-full cursor-pointer">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs font-mono text-cyan-600 dark:text-cyan-400">COMPLIANCE ENGINE</span>
+              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+            </div>
+            <div className="text-sm font-semibold text-foreground">EU AI Act &amp; India DPDP</div>
+            <p className="text-xs text-muted-foreground mt-1">Export JSON, Markdown, and HTML compliance audits.</p>
+          </SpotlightCard>
+        </Link>
+      </div>
+
+      <div className="space-y-8">
         
         {/* Connected Repositories or Empty State */}
         <div className="space-y-4">
@@ -212,18 +255,18 @@ export default function DashboardPage() {
 
 function QuickActionCard({ icon, title, description, href }: { icon: React.ReactNode, title: string, description: string, href: string }) {
   return (
-    <Link href={href}>
-      <Card className="h-full border-border-subtle bg-surface/50 hover:bg-surface-hover hover:border-border cursor-pointer transition-all duration-[var(--animate-duration-card)] group hover:-translate-y-1 hover:shadow-md">
-        <CardContent className="p-5 flex items-start gap-4">
-          <div className="p-2.5 rounded-lg bg-background border border-border-subtle shadow-sm group-hover:text-primary transition-colors">
+    <Link href={href} className="block h-full">
+      <SpotlightCard className="h-full p-4 cursor-pointer">
+        <div className="flex items-start gap-3.5">
+          <div className="p-2 rounded-lg bg-background border border-border shrink-0">
             {icon}
           </div>
-          <div>
-            <h3 className="font-semibold text-sm tracking-tight">{title}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+          <div className="min-w-0">
+            <h3 className="font-semibold text-sm tracking-tight text-foreground">{title}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SpotlightCard>
     </Link>
   );
 }

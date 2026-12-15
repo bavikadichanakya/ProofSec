@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { TutorialButton } from "@/components/ui/tutorial-modal";
 
 const WorkspaceHeader: React.FC = () => {
   const { 
@@ -344,6 +345,8 @@ const WorkspaceHeader: React.FC = () => {
           <kbd className="bg-surface px-1.5 py-0.5 rounded text-[10px] font-bold border border-border-subtle text-muted-foreground group-hover:text-foreground">⌘K</kbd>
         </button>
 
+        <TutorialButton className="h-8 px-3 rounded-lg hidden sm:inline-flex" />
+
         <Button
           variant="secondary"
           size="sm"
@@ -361,6 +364,7 @@ const WorkspaceHeader: React.FC = () => {
 
 const WorkspaceLayout: React.FC = () => {
   const { isLoading, error } = useWorkspace();
+  const [mobilePane, setMobilePane] = useState<"explorer" | "editor" | "copilot">("editor");
 
   if (isLoading) {
     return (
@@ -394,16 +398,46 @@ const WorkspaceLayout: React.FC = () => {
     <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
       <WorkspaceHeader />
 
+      {/* Mobile Pane Switcher (< lg) */}
+      <div className="flex lg:hidden items-center gap-1 px-3 py-2 border-b border-border-subtle bg-surface/80 shrink-0">
+        {(
+          [
+            { id: "explorer", label: "Explorer" },
+            { id: "editor", label: "Code & Risk Map" },
+            { id: "copilot", label: "AI Copilot" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMobilePane(tab.id)}
+            className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition-colors ${
+              mobilePane === tab.id
+                ? "bg-zinc-800 text-zinc-100 border border-zinc-700"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {/* Main Split Pane Horizontal Viewport */}
       <div className="flex-1 flex min-h-0 relative overflow-hidden w-full">
         {/* Left Sidebar — Repository Explorer & File Scorecard */}
-        <RepositoryExplorer />
+        <div className={`${mobilePane === "explorer" ? "flex w-full" : "hidden"} lg:flex lg:w-auto min-h-0`}>
+          <RepositoryExplorer />
+        </div>
 
         {/* Center Viewport — Monaco Editor & Interactive Risk Map */}
-        <WorkspaceEditor />
+        <div className={`${mobilePane === "editor" ? "flex flex-1" : "hidden"} lg:flex lg:flex-1 min-h-0 min-w-0`}>
+          <WorkspaceEditor />
+        </div>
 
         {/* Right Sidebar — Context-Aware AI Security Copilot */}
-        <AISecurityCopilot />
+        <div className={`${mobilePane === "copilot" ? "flex w-full" : "hidden"} lg:flex lg:w-auto min-h-0`}>
+          <AISecurityCopilot />
+        </div>
       </div>
 
       {/* Bottom Activity Engine — True tabbed rendering with context-aware problem filtering */}

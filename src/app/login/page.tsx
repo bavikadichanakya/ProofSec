@@ -8,6 +8,9 @@ import { ShieldCheck, Loader2 } from "lucide-react";
 import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/client";
+import { LiveBackground } from "@/components/ui/live-background";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { BlurFade, SpotlightCard } from "@/components/ui/motion-primitives";
 
 function LoginForm() {
   const [email, setEmail] = useState("");
@@ -17,8 +20,10 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Use shared Supabase client for the browser
-  const supabase = createClient();
+  const hasSupabase = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+  const supabase = hasSupabase ? createClient() : null;
 
   // Handle URL errors (e.g. from callback route)
   useEffect(() => {
@@ -30,6 +35,10 @@ function LoginForm() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!supabase) {
+      setErrorMsg("Supabase keys are not configured. Use Local Dev Mode or configure .env.");
+      return;
+    }
     setIsLoading(true);
 
     const { error } = await supabase.auth.signInWithPassword({
@@ -50,6 +59,10 @@ function LoginForm() {
   };
 
   const handleOAuthLogin = async (provider: string) => {
+    if (!supabase) {
+      setErrorMsg("Supabase keys are not configured. Configure .env to use OAuth.");
+      return;
+    }
     console.log(`Initiating ${provider} login via Supabase...`);
     setIsLoading(true);
     setErrorMsg(null);
@@ -69,7 +82,7 @@ function LoginForm() {
   };
 
   return (
-    <Card className="w-full max-w-md z-10 border-border/50 shadow-xl bg-card/80 backdrop-blur-sm">
+    <SpotlightCard className="w-full max-w-md z-10 shadow-xl">
       <form onSubmit={handleLogin}>
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>
@@ -160,33 +173,31 @@ function LoginForm() {
           </div>
         </CardFooter>
       </form>
-    </Card>
+    </SpotlightCard>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4 relative overflow-y-auto overflow-x-hidden">
-      
-      {/* Background Decor */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary/10 blur-3xl mix-blend-screen" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-secondary/10 blur-3xl mix-blend-screen" />
+    <div className="min-h-screen bg-background text-foreground flex flex-col justify-center items-center p-4 relative overflow-y-auto overflow-x-hidden">
+      <LiveBackground />
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggle />
       </div>
 
-      <div className="mb-8 z-10 flex flex-col items-center">
-        <Link href="/" className="flex items-center gap-2 text-2xl font-bold hover:opacity-80 transition-opacity">
-          <ShieldCheck className="w-10 h-10 text-primary" />
-          <span>ProofSec<span className="text-primary">AI</span></span>
+      <BlurFade className="mb-8 z-10 flex flex-col items-center">
+        <Link href="/" className="flex items-center gap-2 text-2xl font-heading font-bold hover:opacity-80 transition-opacity">
+          <ShieldCheck className="w-9 h-9 text-cyan-500" />
+          <span>ProofSec <span className="text-cyan-500">XAI</span></span>
         </Link>
-      </div>
+      </BlurFade>
 
-      <Suspense fallback={<Card className="w-full max-w-md z-10 border-border/50 shadow-xl bg-card/80 p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin" /></Card>}>
+      <Suspense fallback={<SpotlightCard className="w-full max-w-md z-10 p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin" /></SpotlightCard>}>
         <LoginForm />
       </Suspense>
       
-      <div className="mt-8 z-10 text-xs text-muted-foreground">
-        © 2026 ProofSec XAI. All rights reserved.
+      <div className="mt-8 z-10 text-xs text-muted-foreground font-mono">
+        © 2026 ProofSec XAI
       </div>
     </div>
   );

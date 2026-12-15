@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { ShieldCheck, ShieldAlert, Play, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SpotlightCard, MagneticButton } from "@/components/ui/motion-primitives";
 
 interface GuardrailEventItem {
   id: string;
@@ -68,11 +69,11 @@ export default function GuardrailsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-sky-400" />
+          <h1 className="text-2xl font-heading font-semibold text-foreground flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-sky-500" />
             Runtime Guardrails & Traffic Interceptor
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Inspect live AI traffic, test prompt-injection & PII/secret policies, and enforce block/redact/log-only modes.
           </p>
         </div>
@@ -82,25 +83,25 @@ export default function GuardrailsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
+        <SpotlightCard className="p-5 space-y-4">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
             Live Policy Simulator
           </h2>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">Workflow ID</label>
+              <label className="text-xs text-muted-foreground block mb-1">Workflow ID</label>
               <input
                 value={workflowId}
                 onChange={(e) => setWorkflowId(e.target.value)}
-                className="w-full rounded-md bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-md bg-background border border-border px-3 py-2 text-sm text-foreground"
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">Policy Mode</label>
+              <label className="text-xs text-muted-foreground block mb-1">Policy Mode</label>
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value as "block" | "redact" | "log-only")}
-                className="w-full rounded-md bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-md bg-background border border-border px-3 py-2 text-sm text-foreground"
               >
                 <option value="block">block</option>
                 <option value="redact">redact</option>
@@ -109,28 +110,32 @@ export default function GuardrailsPage() {
             </div>
           </div>
           <div>
-            <label className="text-xs text-zinc-400 block mb-1">Prompt / Tool Payload</label>
+            <label className="text-xs text-muted-foreground block mb-1">Prompt / Tool Payload</label>
             <textarea
               rows={4}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              className="w-full rounded-md bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 font-mono"
+              className="w-full rounded-md bg-background border border-border px-3 py-2 text-sm text-foreground font-mono"
             />
           </div>
-          <Button onClick={handleInterceptTest} disabled={loading} className="gap-2">
-            <Play className="w-4 h-4" />
+          <MagneticButton
+            onClick={handleInterceptTest}
+            disabled={loading}
+            className="h-9 px-4 rounded-full bg-foreground text-background text-sm font-medium"
+          >
+            <Play className="w-3.5 h-3.5" />
             {loading ? "Evaluating..." : "Run Guardrail Interception"}
-          </Button>
-        </div>
+          </MagneticButton>
+        </SpotlightCard>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-300">
+        <SpotlightCard className="p-5 space-y-3">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
             Interception Decision
           </h2>
-          <pre className="rounded-md bg-zinc-950 border border-zinc-800 p-3 text-xs text-zinc-200 overflow-auto max-h-64">
+          <pre className="rounded-md bg-background border border-border p-3 text-xs text-foreground overflow-auto max-h-64">
             {lastResult || "Run an interception test to inspect the policy decision and sanitized payload."}
           </pre>
-        </div>
+        </SpotlightCard>
       </div>
 
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
