@@ -37,7 +37,9 @@ export function LiveBackground({ subtle = false }: { subtle?: boolean }) {
         brightness={isLight ? 0.02 : -0.05}
         mouseEffect="erase"
         mouseRadius={0.25}
-        trail={0.25}
+        enableMouseInteraction={!subtle}
+        trail={subtle ? 0 : 0.25}
+        clickRipple={!subtle}
         dpr={1}
         className={
           subtle

@@ -23,14 +23,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { session } } = await supabase.auth.getSession();
 
-  if (!user) {
+  if (!session?.user) {
     redirect("/login");
   }
 
   return (
-    <ClientDashboardLayout user={user}>
+    <ClientDashboardLayout user={session.user}>
       {children}
     </ClientDashboardLayout>
   );
