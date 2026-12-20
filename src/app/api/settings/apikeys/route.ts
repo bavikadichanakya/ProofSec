@@ -20,7 +20,15 @@ export async function GET() {
 
     const apiKeys = await prisma.apiKey.findMany({
       where: { organizationId: member.organizationId },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        lastFour: true,
+        organizationId: true,
+        createdAt: true,
+        lastUsedAt: true,
+      },
     });
 
     return NextResponse.json({ apiKeys });

@@ -118,18 +118,26 @@ export class ComplianceEngine {
       return lines.join("\n");
     }
 
-    // HTML export
+    // HTML export (escaped to prevent XSS)
+    const esc = (val: unknown): string =>
+      String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
     const rows = report.controls
       .map(
         (c) => `
       <tr>
-        <td><code>${c.controlId}</code></td>
-        <td>${c.framework}</td>
-        <td>${c.articleOrSection}</td>
-        <td>${c.title}</td>
-        <td><strong>${c.status}</strong></td>
-        <td>${c.score}%</td>
-        <td>${c.evidenceSummary}</td>
+        <td><code>${esc(c.controlId)}</code></td>
+        <td>${esc(c.framework)}</td>
+        <td>${esc(c.articleOrSection)}</td>
+        <td>${esc(c.title)}</td>
+        <td><strong>${esc(c.status)}</strong></td>
+        <td>${esc(c.score)}%</td>
+        <td>${esc(c.evidenceSummary)}</td>
       </tr>`
       )
       .join("");

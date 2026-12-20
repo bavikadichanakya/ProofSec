@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth/server';
 import { prisma } from '@/lib/prisma';
 import crypto from 'crypto';
 import { getLoggerWithCorrelation } from '@/lib/logger';
+import { isSafeWebhookUrl } from '@/lib/security/urlValidation';
 
 export async function POST(req: Request) {
   const auth = await requireAuth();
@@ -24,6 +25,10 @@ export async function POST(req: Request) {
 
     if (!webhook) {
       return NextResponse.json({ error: 'Webhook not found' }, { status: 404 });
+    }
+
+    if (!isSafeWebhookUrl(webhook.url)) {
+      return NextResponse.json({ error: 'Unsafe webhook target URL' }, { status: 400 });
     }
 
     if (!webhook.lastPayload) {

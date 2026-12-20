@@ -6,6 +6,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getEnv } from "@/lib/env";
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 
 export type AuthResult =
@@ -55,6 +56,41 @@ export async function requireAuth(): Promise<AuthResult> {
   };
 }
 
+function timingSafeTokenMatch(provided: string, expected: string): boolean {
+  const providedDigest = crypto.createHash("sha256").update(provided, "utf8").digest();
+  const expectedDigest = crypto.createHash("sha256").update(expected, "utf8").digest();
+  return crypto.timingSafeEqual(providedDigest, expectedDigest);
+}
+
+/**
+ * Authenticates the current request and verifies the user has OWNER or ADMIN role
+ * in at least one organization.
+ */
+export async function requireAdmin(): Promise<AuthResult> {
+  const auth = await requireAuth();
+  if (!auth.ok) return auth;
+
+  const adminMembership = await prisma.organizationMember.findFirst({
+    where: {
+      userId: auth.userId,
+      role: { in: ["OWNER", "ADMIN"] },
+    },
+    select: { organizationId: true },
+  });
+
+  if (!adminMembership) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Forbidden: Admin or Owner role required" },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return auth;
+}
+
 /**
  * Authorizes either a bearer API_SECRET_TOKEN / x-api-key (for CLI & service-to-service
  * traffic) or a standard Supabase user session. When neither API_SECRET_TOKEN nor
@@ -62,13 +98,13 @@ export async function requireAuth(): Promise<AuthResult> {
  */
 export async function requireApiOrSessionAuth(req: Request): Promise<AuthResult> {
   const env = getEnv();
-  const authHeader = req.headers.get("authorization");
-  const apiKeyHeader = req.headers.get("x-api-key");
+  const authHeader = req.headers.get("authorization") || "";
+  const apiKeyHeader = req.headers.get("x-api-key") || "";
 
   if (env.API_SECRET_TOKEN) {
     if (
-      authHeader === `Bearer ${env.API_SECRET_TOKEN}` ||
-      apiKeyHeader === env.API_SECRET_TOKEN
+      timingSafeTokenMatch(authHeader, `Bearer ${env.API_SECRET_TOKEN}`) ||
+      timingSafeTokenMatch(apiKeyHeader, env.API_SECRET_TOKEN)
     ) {
       return {
         ok: true,

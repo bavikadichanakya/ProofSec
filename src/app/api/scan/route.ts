@@ -12,13 +12,21 @@ import { logger } from "../../../lib/logger";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 10;
+const MAX_SCAN_BODY_BYTES = 2 * 1024 * 1024; // 2 MB inline payload limit
 
 const ScanRequestSchema = z
   .object({
-    code: z.string().min(1).optional(),
-    language: z.string().min(1).default("javascript"),
-    bucket_path: z.string().min(1).optional(),
-    fileName: z.string().min(1).optional(),
+    code: z.string().min(1).max(MAX_SCAN_BODY_BYTES).optional(),
+    language: z.string().min(1).max(32).default("javascript"),
+    bucket_path: z
+      .string()
+      .min(1)
+      .max(512)
+      .refine((p) => !p.includes("..") && !p.includes("\0"), {
+        message: "Invalid bucket_path",
+      })
+      .optional(),
+    fileName: z.string().min(1).max(255).optional(),
   })
   .refine((data) => Boolean(data.code || data.bucket_path), {
     message: "Either 'code' or 'bucket_path' is required",
@@ -72,6 +80,12 @@ export async function POST(req: Request) {
     const bodyText = await req.text();
     if (!bodyText) {
       return NextResponse.json({ error: "Empty request body" }, { status: 400, headers });
+    }
+    if (Buffer.byteLength(bodyText, "utf8") > MAX_SCAN_BODY_BYTES) {
+      return NextResponse.json(
+        { error: "Payload too large (max 2 MB)" },
+        { status: 413, headers }
+      );
     }
 
     let rawBody: unknown;

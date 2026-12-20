@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { checkRateLimit } from "@/lib/security/rateLimit";
 import { logAuditEvent } from "@/lib/security/audit";
+import { isSafeWebhookUrl } from "@/lib/security/urlValidation";
 
 export async function GET() {
   try {
@@ -19,7 +20,22 @@ export async function GET() {
 
     const webhooks = await prisma.webhook.findMany({
       where: { organizationId: member.organizationId },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        url: true,
+        events: true,
+        isActive: true,
+        organizationId: true,
+        lastDeliveryAt: true,
+        lastDeliveryStatus: true,
+        lastResponseCode: true,
+        lastDurationMs: true,
+        failureCount: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
 
     return NextResponse.json({ webhooks });
@@ -37,8 +53,11 @@ export async function POST(req: Request) {
     const { name, url } = await req.json();
     if (!name || !url) return NextResponse.json({ error: "Name and URL are required" }, { status: 400 });
     
-    if (!url.startsWith("https://") && !url.includes("localhost")) {
-      return NextResponse.json({ error: "HTTPS is required for webhooks" }, { status: 400 });
+    if (!isSafeWebhookUrl(url)) {
+      return NextResponse.json(
+        { error: "Webhook URL must use HTTPS and point to a public host" },
+        { status: 400 }
+      );
     }
 
     const member = await prisma.organizationMember.findFirst({

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { checkRateLimit } from "@/lib/security/rateLimit";
 import { logAuditEvent } from "@/lib/security/audit";
+import { isSafeWebhookUrl } from "@/lib/security/urlValidation";
 
 export async function POST(req: Request) {
   try {
@@ -36,6 +37,10 @@ export async function POST(req: Request) {
     });
     
     if (!webhook) return NextResponse.json({ error: "Webhook not found" }, { status: 404 });
+
+    if (!isSafeWebhookUrl(webhook.url)) {
+      return NextResponse.json({ error: "Unsafe webhook target URL" }, { status: 400 });
+    }
 
     // Send a test payload
     const testPayload = {

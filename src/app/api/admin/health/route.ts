@@ -1,13 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/lib/auth/server';
+import { requireAdmin } from '@/lib/auth/server';
 
 export async function GET(request: Request) {
-  const auth = await requireAuth();
+  const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
-
-  // Assuming you have an admin check here, for now we will just require auth
-  // In production, we'd enforce auth.user.role === 'ADMIN'
 
   try {
     const startDb = Date.now();
