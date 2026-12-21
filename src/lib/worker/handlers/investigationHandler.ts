@@ -63,9 +63,9 @@ export const handleInvestigationJob: JobHandler<InvestigationJobPayload> = async
       logger.info(`Attempting public download: ${publicUrl}`);
       res = await fetch(publicUrl);
       if (!res.ok) {
-        logger.warn('Public download failed. Using benchmark NodeGoat archive.');
-        res = await fetch("https://github.com/OWASP/NodeGoat/archive/refs/heads/master.zip");
-        if (!res.ok) throw new Error("Failed to fetch repository archive.");
+        throw new Error(
+          `Failed to download repository ${owner}/${repo} (branch: ${branch}, HTTP ${res.status}). Verify repository access and branch name.`
+        );
       }
     }
 

@@ -58,9 +58,9 @@ export function resetInMemoryRateLimits(): void {
  * Persistent rate limiter backed by PostgreSQL/Prisma with automatic
  * in-memory fallback when the database is unavailable.
  */
-export async function checkRateLimit(config: RateLimitConfig): Promise<boolean> {
+export async function checkRateLimitWithResult(config: RateLimitConfig): Promise<RateLimitResult> {
   if (!process.env.DATABASE_URL) {
-    return checkInMemoryRateLimit(config).allowed;
+    return checkInMemoryRateLimit(config);
   }
 
   const now = new Date();
@@ -85,7 +85,11 @@ export async function checkRateLimit(config: RateLimitConfig): Promise<boolean> 
           windowEnd,
         },
       });
-      return true;
+      return {
+        allowed: true,
+        remaining: Math.max(0, config.limit - 1),
+        reset: windowEnd.getTime(),
+      };
     }
 
     if (now > record.windowEnd) {
@@ -96,11 +100,19 @@ export async function checkRateLimit(config: RateLimitConfig): Promise<boolean> 
           windowEnd,
         },
       });
-      return true;
+      return {
+        allowed: true,
+        remaining: Math.max(0, config.limit - 1),
+        reset: windowEnd.getTime(),
+      };
     }
 
     if (record.count >= config.limit) {
-      return false;
+      return {
+        allowed: false,
+        remaining: 0,
+        reset: record.windowEnd.getTime(),
+      };
     }
 
     await prisma.rateLimit.update({
@@ -110,12 +122,21 @@ export async function checkRateLimit(config: RateLimitConfig): Promise<boolean> 
       },
     });
 
-    return true;
+    return {
+      allowed: true,
+      remaining: Math.max(0, config.limit - (record.count + 1)),
+      reset: record.windowEnd.getTime(),
+    };
   } catch (error) {
     logger.warn("Database rate limit check failed; falling back to in-memory limiter", {
       action: config.action,
       error: error instanceof Error ? error.message : String(error),
     });
-    return checkInMemoryRateLimit(config).allowed;
+    return checkInMemoryRateLimit(config);
   }
+}
+
+export async function checkRateLimit(config: RateLimitConfig): Promise<boolean> {
+  const res = await checkRateLimitWithResult(config);
+  return res.allowed;
 }

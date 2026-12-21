@@ -38,6 +38,7 @@ export default function InvestigatePage() {
   const [isImporting, setIsImporting] = useState(false);
   const [importingRepoId, setImportingRepoId] = useState<number | null>(null);
   const [pasteUrl, setPasteUrl] = useState("");
+  const [isUploadingZip, setIsUploadingZip] = useState(false);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -176,6 +177,44 @@ export default function InvestigatePage() {
     }
   };
 
+  const handleZipUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      toast({ variant: "error", title: "Invalid File", description: "Please select a .zip archive." });
+      return;
+    }
+
+    setIsUploadingZip(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/investigations/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ variant: "error", title: "ZIP Scan Failed", description: data.error || "Upload failed." });
+        return;
+      }
+
+      toast({
+        variant: "success",
+        title: "ZIP Scan Complete",
+        description: `Detected ${data.findingsCount ?? 0} finding(s) in ${file.name}.`,
+      });
+      if (data.investigationId) {
+        router.push(Routes.investigationResult(data.investigationId));
+      }
+    } catch {
+      toast({ variant: "error", title: "Upload Error", description: "Failed to upload and scan ZIP archive." });
+    } finally {
+      setIsUploadingZip(false);
+      e.target.value = "";
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
@@ -195,7 +234,7 @@ export default function InvestigatePage() {
                 <TabsList className="grid w-full grid-cols-3 p-1 bg-surface-active rounded-lg border border-border-subtle">
                   <TabsTrigger value="github" className="rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><Github className="w-4 h-4 mr-2" /> Import from GitHub</TabsTrigger>
                   <TabsTrigger value="url" className="rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><LinkIcon className="w-4 h-4 mr-2" /> Paste GitHub URL</TabsTrigger>
-                  <TabsTrigger value="upload" disabled className="rounded-md opacity-50 cursor-not-allowed flex items-center justify-between"><div className="flex items-center"><UploadCloud className="w-4 h-4 mr-2" /> ZIP (Soon)</div></TabsTrigger>
+                  <TabsTrigger value="upload" className="rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><UploadCloud className="w-4 h-4 mr-2" /> Upload ZIP</TabsTrigger>
                 </TabsList>
               </div>
               
@@ -316,14 +355,20 @@ export default function InvestigatePage() {
                 <div className="border-2 border-dashed border-border-subtle bg-surface-active/30 rounded-xl p-16 text-center hover:bg-surface-hover hover:border-border transition-colors duration-[var(--animate-duration-hover)] cursor-pointer relative group">
                   <input 
                     type="file" 
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                    accept=".zip,.tar.gz"
+                    onChange={handleZipUpload}
+                    disabled={isUploadingZip}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10 disabled:cursor-wait"
+                    accept=".zip"
                   />
                   <UploadCloud className="w-12 h-12 mx-auto text-muted-foreground mb-4 group-hover:scale-110 transition-transform duration-[var(--animate-duration-hover)] ease-[var(--animate-ease-spring)]" />
-                  <h3 className="text-lg font-semibold tracking-tight mb-1 text-foreground">Upload ZIP Archive</h3>
-                  <p className="text-[15px] text-muted-foreground">Select a .zip or .tar.gz file for offline codebase analysis.</p>
-                  <Button variant="secondary" className="mt-6 pointer-events-none">
-                    Browse Files
+                  <h3 className="text-lg font-semibold tracking-tight mb-1 text-foreground">
+                    {isUploadingZip ? "Scanning ZIP Archive..." : "Upload ZIP Archive"}
+                  </h3>
+                  <p className="text-[15px] text-muted-foreground">
+                    Select a .zip file (max 20 MB) for direct Semgrep + Gemini analysis.
+                  </p>
+                  <Button variant="secondary" disabled={isUploadingZip} className="mt-6 pointer-events-none">
+                    {isUploadingZip ? "Scanning..." : "Browse Files"}
                   </Button>
                 </div>
               </TabsContent>

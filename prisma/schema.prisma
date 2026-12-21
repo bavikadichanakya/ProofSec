@@ -443,3 +443,48 @@ model AuditEvent {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   actor          Profile      @relation(fields: [actorId], references: [id], onDelete: Cascade)
 }
+
+model GuardrailPolicy {
+  workflowId            String   @id
+  endpointPattern       String   @default("*")
+  mode                  String   @default("block")
+  enablePromptInjection Boolean  @default(true)
+  enableSensitiveData   Boolean  @default(true)
+  customBlockPatterns   String[] @default([])
+  updatedAt             DateTime @updatedAt
+}
+
+model GuardrailEvent {
+  id              String   @id
+  timestamp       DateTime @default(now())
+  workflowId      String
+  endpoint        String
+  actorId         String
+  direction       String
+  policyMode      String
+  action          String
+  allowed         Boolean
+  latencyMs       Int
+  highestSeverity String
+  detectionCount  Int
+  detectionsJson  Json
+  preview         String
+
+  @@index([timestamp])
+  @@index([action])
+}
+
+model DastReport {
+  scanId       String   @id
+  targetUrl    String
+  startedAt    DateTime
+  completedAt  DateTime
+  totalProbes  Int
+  passedProbes Int
+  failedProbes Int
+  passRate     Float
+  overallRisk  String
+  resultsJson  Json
+
+  @@index([completedAt])
+}

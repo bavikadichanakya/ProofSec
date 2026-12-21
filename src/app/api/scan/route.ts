@@ -6,7 +6,7 @@ import { AnalysisContext } from "../../../lib/security/context/AnalysisContext";
 import { WorkspaceManager } from "../../../lib/security/orchestrator/WorkspaceManager";
 import { PipelineFactory } from "../../../lib/security/orchestrator/PipelineFactory";
 import { MetricsAggregator } from "../../../lib/security/telemetry/MetricsAggregator";
-import { checkInMemoryRateLimit } from "../../../lib/security/rateLimit";
+import { checkRateLimitWithResult } from "../../../lib/security/rateLimit";
 import { getEnv } from "../../../lib/env";
 import { logger } from "../../../lib/logger";
 
@@ -34,7 +34,7 @@ const ScanRequestSchema = z
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for") || "unknown";
-  const rateLimit = checkInMemoryRateLimit({
+  const rateLimit = await checkRateLimitWithResult({
     key: ip,
     action: "api_scan",
     limit: MAX_REQUESTS_PER_WINDOW,

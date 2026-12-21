@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiOrSessionAuth } from "@/lib/auth/server";
-import { checkInMemoryRateLimit } from "@/lib/security/rateLimit";
+import { checkRateLimitWithResult } from "@/lib/security/rateLimit";
 import { InterceptRequestSchema } from "@/lib/guardrails/types";
 import { interceptAndProxy } from "@/lib/guardrails/proxyInterceptor";
 import { logger } from "@/lib/logger";
@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (!auth.ok) return auth.response;
 
   const ip = req.headers.get("x-forwarded-for") || "unknown";
-  const rl = checkInMemoryRateLimit({
+  const rl = await checkRateLimitWithResult({
     key: ip,
     action: "guardrails_intercept",
     limit: 120,
