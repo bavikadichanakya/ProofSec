@@ -56,9 +56,9 @@ export function normalizeCweId(rawCwe: unknown): string | null {
 }
 
 /**
- * Computes a 0-100 Security Score with per-rule duplicate capping so repeated
- * hygiene warnings (e.g. missing SRI tags) do not collapse the score like
- * distinct Critical/High vulnerabilities.
+ * Computes the 0-100 ProofSec Risk Health Score with per-rule duplicate capping
+ * (distinct from CVSS) so repeated hygiene warnings (e.g. missing SRI tags)
+ * do not collapse the score like distinct Critical/High vulnerabilities.
  */
 export function calculateSecurityScore(findings: ScoreableFinding[]): number {
   if (!Array.isArray(findings) || findings.length === 0) {

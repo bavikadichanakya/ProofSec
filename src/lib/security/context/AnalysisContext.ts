@@ -2,11 +2,15 @@ import { RawEngineResult } from "../models/RawEngineResult";
 import { CanonicalFinding } from "../models/CanonicalFinding";
 import { ScanEvent } from "../telemetry/ScanEvent";
 
+export type VerificationStatus = "CONFIRMED" | "LIKELY" | "UNVERIFIED" | "FAILED";
+
 export interface VerifiedEvidence {
   rawResult: RawEngineResult;
   isValid: boolean;
+  verificationStatus?: VerificationStatus;
+  dataFlowStatus?: "ESTABLISHED" | "NOT_ESTABLISHED";
   reason?: string;
-  verifiedTrace: any[]; 
+  verifiedTrace: any[];
 }
 
 export class AnalysisContext {

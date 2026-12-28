@@ -52,8 +52,8 @@ export interface CanonicalFinding {
     source: "STATIC" | "AI_DISCOVERED" | "HYBRID";
   };
   evidence: {
-    strength: "HIGH" | "MEDIUM" | "LOW" | "MANUAL_REVIEW";
-    status: "VERIFIED" | "FAILED";
+    strength: "HIGH" | "MEDIUM" | "LOW" | "FAILED" | "MANUAL_REVIEW";
+    status: "CONFIRMED" | "LIKELY" | "UNVERIFIED" | "VERIFIED" | "FAILED";
     confidenceJustification: string[];
   };
   deterministic: {
@@ -63,6 +63,7 @@ export interface CanonicalFinding {
     sanitizer: SanitizerAnalysis;
     file: string;
     lineNumber: number;
+    affectedLocations?: Array<{ line: number; snippet?: string }>;
     timeline: EvidenceTimelineStep[];
   };
   aiAnalysis: {

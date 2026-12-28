@@ -81,7 +81,6 @@ rules:
           - pattern: fs.readFile(...)
           - pattern: fs.readFileSync(...)
           - pattern: fs.createReadStream(...)
-          - pattern: path.join(...)
     pattern-sanitizers:
       - pattern: path.basename(...)
     message: "Untrusted input passed to file system operation."
@@ -208,14 +207,24 @@ rules:
       owasp: "A02:2021-Cryptographic Failures"
 
   # 13. Broken Access Control (CSRF)
+  # Scope limitation: heuristic checks for Express `csurf()` only; does not detect
+  # custom CSRF middleware or SameSite cookie protections. Scoped to handlers that read
+  # request body/cookies/session to avoid flagging stateless healthchecks/webhooks.
   - id: proofsec-broken-access-control-csrf
     patterns:
       - pattern: |
-          $APP.post(..., $HANDLER)
+          $APP.post($ROUTE, $HANDLER)
+      - pattern-inside: |
+          ...
+          $REQ.$SOURCE
+          ...
+      - metavariable-regex:
+          metavariable: $SOURCE
+          regex: ^(body|cookies|session)$
       - pattern-not-inside: |
           $APP.use(csurf())
           ...
-    message: "State-changing route without CSRF protection."
+    message: "State-changing route without Express csurf() middleware."
     languages: [javascript, typescript]
     severity: WARNING
     metadata:
