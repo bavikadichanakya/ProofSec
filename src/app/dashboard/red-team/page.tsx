@@ -116,7 +116,7 @@ export default function RedTeamPage() {
             {latest.results.map((r) => (
               <div
                 key={r.probeId}
-                className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 flex items-start justify-between gap-4"
+                className="rounded-lg border border-border bg-surface/80 p-3 flex items-start justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">

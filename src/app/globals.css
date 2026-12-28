@@ -71,22 +71,22 @@
 
 @layer base {
   :root {
-    /* Neutral Premium Light Theme */
-    --background: #FFFFFF;
-    --foreground: #111111;
-    --surface: #F9FAFB;
-    --surface-hover: #F3F4F6;
-    --surface-active: #E5E7EB;
+    /* Apple-Inspired Airy Light Theme (Primary) */
+    --background: #FBFBFD;
+    --foreground: #0F172A;
+    --surface: #FFFFFF;
+    --surface-hover: #F1F5F9;
+    --surface-active: #E2E8F0;
     
-    --border: #E5E7EB;
-    --border-subtle: #F3F4F6;
-    --muted-foreground: #6B7280;
+    --border: #E2E8F0;
+    --border-subtle: #F1F5F9;
+    --muted-foreground: #64748B;
 
-    /* Semantic Accents (Used sparingly) */
-    --accent-verified: #10B981; /* Green */
-    --accent-warning: #F59E0B;  /* Amber */
-    --accent-critical: #EF4444; /* Red */
-    --accent-info: #3B82F6;     /* Blue */
+    /* Semantic Accents */
+    --accent-verified: #059669;
+    --accent-warning: #D97706;
+    --accent-critical: #DC2626;
+    --accent-info: #0284C7;
   }
 
   .dark {

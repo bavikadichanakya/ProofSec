@@ -465,17 +465,17 @@ export default function LandingPage() {
         {/* Interactive Hero SQLi Inspector Card */}
         <BlurFade delay={0.3} className="w-full max-w-4xl">
           <motion.div ref={heroCardRef} style={{ y: heroParallaxY }} className="transform-gpu">
-          <SpotlightCard className="w-full text-left shadow-2xl shadow-black/60">
+          <SpotlightCard className="w-full text-left shadow-xl shadow-slate-900/5 dark:shadow-black/60 bg-white/95 dark:bg-surface/92">
             {/* IDE Header */}
-            <div className="min-h-12 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-zinc-950/90">
+            <div className="min-h-12 border-b border-border flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-slate-50/90 dark:bg-zinc-950/90">
               <div className="flex items-center gap-3">
                 <div className="flex gap-1.5" aria-hidden>
-                  <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700" />
                 </div>
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-300">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white dark:bg-zinc-900 border border-border text-[11px] font-mono text-slate-700 dark:text-zinc-300 shadow-2xs">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>src/api/auth.ts</span>
                 </div>
               </div>
@@ -491,8 +491,8 @@ export default function LandingPage() {
                       onClick={() => setActiveSqliStep(idx)}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
                         active
-                          ? "bg-zinc-800 text-cyan-300 border border-cyan-500/40"
-                          : "text-zinc-400 hover:text-zinc-200 border border-transparent"
+                          ? "bg-sky-50 dark:bg-zinc-800 text-sky-700 dark:text-cyan-300 border border-sky-300 dark:border-cyan-500/40 font-semibold"
+                          : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 border border-transparent"
                       }`}
                     >
                       {step.label}
@@ -503,21 +503,21 @@ export default function LandingPage() {
             </div>
 
             {/* Code Body (scroll-safe on 390px mobile) */}
-            <div className="p-4 sm:p-6 md:p-8 font-mono text-xs sm:text-[13px] md:text-sm leading-relaxed overflow-x-auto bg-[#070709]">
+            <div className="p-4 sm:p-6 md:p-8 font-mono text-xs sm:text-[13px] md:text-sm leading-relaxed overflow-x-auto bg-slate-50/70 dark:bg-[#070709]">
               <div className="min-w-[320px] space-y-1">
                 {[
                   {
                     ln: 12,
                     content: (
-                      <span className="text-cyan-400">
-                        export const <span className="text-zinc-100">loginHandler</span> = async (req, res) =&gt; {"{"}
+                      <span className="text-sky-700 dark:text-cyan-400">
+                        export const <span className="text-slate-900 dark:text-zinc-100">loginHandler</span> = async (req, res) =&gt; {"{"}
                       </span>
                     ),
                   },
                   {
                     ln: 13,
                     content: (
-                      <span className="pl-4 text-zinc-500">
+                      <span className="pl-4 text-slate-400 dark:text-zinc-500">
                         // Untrusted req.body.email flows into raw SQL template
                       </span>
                     ),
@@ -525,13 +525,13 @@ export default function LandingPage() {
                   {
                     ln: 14,
                     content: (
-                      <span className="pl-4">
+                      <span className="pl-4 text-slate-800 dark:text-zinc-200">
                         const query ={" "}
                         <span
                           className={`rounded px-1 ${
                             activeSqliStep === 0 || activeSqliStep === 2
-                              ? "bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40"
-                              : "text-rose-400"
+                              ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/35"
+                              : "text-rose-600 dark:text-rose-400"
                           }`}
                         >
                           {`\`SELECT * FROM users WHERE email = '\${req.body.email}'\``}
@@ -543,13 +543,13 @@ export default function LandingPage() {
                   {
                     ln: 15,
                     content: (
-                      <span className="pl-4">
+                      <span className="pl-4 text-slate-800 dark:text-zinc-200">
                         const user = await{" "}
                         <span
                           className={`rounded px-1 ${
                             activeSqliStep === 1
-                              ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40"
-                              : "text-zinc-200"
+                              ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/35"
+                              : "text-slate-800 dark:text-zinc-200"
                           }`}
                         >
                           db.query(query)
@@ -561,14 +561,14 @@ export default function LandingPage() {
                   {
                     ln: 16,
                     content: (
-                      <span className="pl-4 text-emerald-400">
-                        return <span className="text-zinc-200">res.json(user)</span>;
+                      <span className="pl-4 text-emerald-700 dark:text-emerald-400">
+                        return <span className="text-slate-800 dark:text-zinc-200">res.json(user)</span>;
                       </span>
                     ),
                   },
                   {
                     ln: 17,
-                    content: <span className="text-cyan-400">{"}"}</span>,
+                    content: <span className="text-sky-700 dark:text-cyan-400">{"}"}</span>,
                   },
                 ].map((row) => {
                   const isHighlighted = row.ln === currentSqli.highlightLine;
@@ -576,10 +576,10 @@ export default function LandingPage() {
                     <div
                       key={row.ln}
                       className={`flex items-start gap-3 px-2 py-0.5 rounded transition-colors ${
-                        isHighlighted ? "bg-zinc-900/80" : ""
+                        isHighlighted ? "bg-slate-200/70 dark:bg-zinc-900/80" : ""
                       }`}
                     >
-                      <span className="w-5 shrink-0 text-right select-none text-zinc-600">
+                      <span className="w-5 shrink-0 text-right select-none text-slate-400 dark:text-zinc-600">
                         {row.ln}
                       </span>
                       <div className="whitespace-pre-wrap break-words">{row.content}</div>
@@ -590,14 +590,14 @@ export default function LandingPage() {
             </div>
 
             {/* Interactive Verdict Strip */}
-            <div className="border-t border-zinc-800/80 bg-zinc-950/90 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="border-t border-border bg-slate-50/90 dark:bg-zinc-950/90 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-mono border ${currentSqli.badgeClass}`}
                 >
                   {currentSqli.badge}
                 </span>
-                <p className="text-xs sm:text-[13px] text-zinc-300">{currentSqli.detail}</p>
+                <p className="text-xs sm:text-[13px] text-slate-700 dark:text-zinc-300">{currentSqli.detail}</p>
               </div>
             </div>
           </SpotlightCard>
@@ -653,7 +653,7 @@ export default function LandingPage() {
                     </div>
 
                     {"code" in stage && stage.code && (
-                      <pre className="font-mono text-xs text-zinc-200 bg-zinc-950 border border-zinc-800/80 rounded-lg p-3 mb-3 overflow-x-auto">
+                      <pre className="font-mono text-xs text-slate-800 dark:text-zinc-200 bg-slate-100/90 dark:bg-zinc-950 border border-border rounded-lg p-3 mb-3 overflow-x-auto">
                         {stage.code}
                       </pre>
                     )}

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import Editor from "@monaco-editor/react";
+import { useTheme } from "next-themes";
 
 // --- Types ---
 type FileNode = {
@@ -64,6 +65,7 @@ type FlattenedNode = {
 };
 
 export function RepositoryBrowser() {
+  const { resolvedTheme } = useTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(["root", "src", "api"]));
   const [selectedFile, setSelectedFile] = useState<FileNode | null>(null);
@@ -191,7 +193,7 @@ export function RepositoryBrowser() {
               <Editor
                 height="100%"
                 language={selectedFile.language || "plaintext"}
-                theme="vs-dark"
+                theme={resolvedTheme === "dark" ? "vs-dark" : "light"}
                 value={selectedFile.content || "// File content empty or lazy loaded"}
                 options={{
                   readOnly: true,

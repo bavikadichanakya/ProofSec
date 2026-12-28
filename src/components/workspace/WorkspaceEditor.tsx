@@ -2,6 +2,7 @@
 
 import React, { useRef, useEffect, useCallback, useMemo, memo } from "react";
 import dynamic from "next/dynamic";
+import { useTheme } from "next-themes";
 import { useWorkspace } from "./WorkspaceContext";
 import { 
   Code2, 
@@ -44,6 +45,7 @@ const MemoizedMonacoView = memo(({
   const monacoRef = useRef<any>(null);
   const decorationsRef = useRef<any>(null);
   const flashDecorationRef = useRef<any>(null);
+  const { resolvedTheme } = useTheme();
 
   const handleEditorDidMount = (editor: any, monaco: any) => {
     editorRef.current = editor;
@@ -241,7 +243,7 @@ const MemoizedMonacoView = memo(({
       <Editor
         height="100%"
         language={language}
-        theme="vs-dark"
+        theme={resolvedTheme === "dark" ? "vs-dark" : "light"}
         value={code}
         onMount={handleEditorDidMount}
         options={{

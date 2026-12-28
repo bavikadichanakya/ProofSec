@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UploadCloud, Code, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Editor from "@monaco-editor/react";
+import { useTheme } from "next-themes";
 import { useReveal } from "@/lib/gsap/hooks";
 import { useToast } from "@/components/ui/toast";
 
@@ -16,6 +17,7 @@ export default function ScanPage() {
   const [isScanning, setIsScanning] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const { resolvedTheme } = useTheme();
   
   const headerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -111,7 +113,7 @@ export default function ScanPage() {
                   <Editor
                     height="100%"
                     defaultLanguage="javascript"
-                    theme="vs-dark"
+                    theme={resolvedTheme === "dark" ? "vs-dark" : "light"}
                     value={code}
                     onChange={(val) => setCode(val || "")}
                     options={{

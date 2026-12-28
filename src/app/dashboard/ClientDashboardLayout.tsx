@@ -211,7 +211,7 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
       {/* Main Content Area */}
       <main className={cn(
         "flex-1 min-w-0 min-h-0 relative text-foreground",
-        isResultsRoute ? "overflow-hidden bg-slate-950" : "overflow-y-auto overflow-x-hidden bg-background"
+        isResultsRoute ? "overflow-hidden bg-background" : "overflow-y-auto overflow-x-hidden bg-background"
       )}>
         {!isResultsRoute && <LiveBackground subtle />}
         <GlobalSearch />

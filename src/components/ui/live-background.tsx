@@ -39,7 +39,7 @@ export function LiveBackground({ subtle = false }: { subtle?: boolean }) {
     };
   }, []);
 
-  const isLight = mounted && resolvedTheme === "light";
+  const isLight = !mounted || resolvedTheme !== "dark";
   const paused = !isVisible || !isTabActive;
   const playState = paused ? "paused" : "running";
 
@@ -53,9 +53,9 @@ export function LiveBackground({ subtle = false }: { subtle?: boolean }) {
       <div
         className="absolute inset-0"
         style={{
-          opacity: subtle ? (isLight ? 0.35 : 0.25) : isLight ? 0.5 : 0.35,
+          opacity: subtle ? (isLight ? 0.45 : 0.25) : isLight ? 0.6 : 0.35,
           backgroundImage: isLight
-            ? "radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px)"
+            ? "radial-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px)"
             : "radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px)",
           backgroundSize: "24px 24px",
         }}
@@ -63,24 +63,24 @@ export function LiveBackground({ subtle = false }: { subtle?: boolean }) {
 
       {/* Primary drifting ambient orb (pure GPU transform3d) */}
       <div
-        className="animate-orb-a absolute -top-[18%] -left-[10%] h-[58vw] w-[58vw] max-h-[680px] max-w-[680px] rounded-full transform-gpu will-change-transform"
+        className="animate-orb-a absolute -top-[18%] -left-[10%] h-[62vw] w-[62vw] max-h-[720px] max-w-[720px] rounded-full transform-gpu will-change-transform"
         style={{
           animationPlayState: playState,
-          opacity: subtle ? (isLight ? 0.45 : 0.35) : isLight ? 0.65 : 0.5,
+          opacity: subtle ? (isLight ? 0.65 : 0.35) : isLight ? 0.85 : 0.5,
           background: isLight
-            ? "radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(99, 102, 241, 0.08) 45%, transparent 72%)"
+            ? "radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(129, 140, 248, 0.12) 45%, transparent 72%)"
             : "radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(16, 185, 129, 0.07) 45%, transparent 72%)",
         }}
       />
 
       {/* Secondary drifting ambient orb */}
       <div
-        className="animate-orb-b absolute -bottom-[20%] -right-[10%] h-[54vw] w-[54vw] max-h-[620px] max-w-[620px] rounded-full transform-gpu will-change-transform"
+        className="animate-orb-b absolute -bottom-[20%] -right-[10%] h-[58vw] w-[58vw] max-h-[660px] max-w-[660px] rounded-full transform-gpu will-change-transform"
         style={{
           animationPlayState: playState,
-          opacity: subtle ? (isLight ? 0.4 : 0.3) : isLight ? 0.55 : 0.45,
+          opacity: subtle ? (isLight ? 0.6 : 0.3) : isLight ? 0.75 : 0.45,
           background: isLight
-            ? "radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(56, 189, 248, 0.08) 48%, transparent 74%)"
+            ? "radial-gradient(circle, rgba(52, 211, 153, 0.18) 0%, rgba(56, 189, 248, 0.1) 48%, transparent 74%)"
             : "radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, rgba(16, 185, 129, 0.08) 48%, transparent 74%)",
         }}
       />
@@ -90,7 +90,7 @@ export function LiveBackground({ subtle = false }: { subtle?: boolean }) {
         className="absolute inset-0"
         style={{
           background: isLight
-            ? "radial-gradient(ellipse 80% 60% at 50% 20%, rgba(255, 255, 255, 0.35), rgba(248, 250, 252, 0.72))"
+            ? "radial-gradient(ellipse 85% 65% at 50% 18%, rgba(251, 251, 253, 0.25), rgba(251, 251, 253, 0.78))"
             : "radial-gradient(ellipse 80% 60% at 50% 20%, rgba(10, 10, 10, 0.2), rgba(10, 10, 10, 0.65))",
         }}
       />
