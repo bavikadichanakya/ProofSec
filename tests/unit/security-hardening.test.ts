@@ -13,6 +13,8 @@ import {
   hasRealSourceAndSink,
 } from "../../src/lib/security/pipeline/stages/EvidenceVerificationStage";
 import { AnalysisContext } from "../../src/lib/security/context/AnalysisContext";
+import { PayloadTooLargeError, readRequestTextWithLimit } from "../../src/lib/security/net/bodyLimit";
+import { validateZipEntries } from "../../src/lib/security/orchestrator/WorkspaceManager";
 
 const mockPublicDns: DnsLookupFn = async () => [{ address: "93.184.216.34", family: 4 }];
 const mockPrivateDns: DnsLookupFn = async () => [{ address: "127.0.0.1", family: 4 }];
@@ -209,4 +211,72 @@ test("hasRealSourceAndSink downgrades unordered or disconnected traces to LIKELY
   await new EvidenceVerificationStage().execute(ctx);
   assert.equal(ctx.verifiedEvidence[0].verificationStatus, "LIKELY");
   assert.equal(ctx.verifiedEvidence[0].isValid, true);
+});
+
+test("readRequestTextWithLimit aborts oversized streamed body before full read", async () => {
+  let chunksPulled = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      chunksPulled++;
+      // Emit 64 KB chunks up to 10 chunks (640 KB total)
+      if (chunksPulled <= 10) {
+        controller.enqueue(new Uint8Array(64 * 1024));
+      } else {
+        controller.close();
+      }
+    },
+  });
+
+  const req = new Request("https://proofsec.example.com/api/scan", {
+    method: "POST",
+    body: stream,
+    duplex: "half",
+  } as RequestInit);
+
+  await assert.rejects(
+    () => readRequestTextWithLimit(req, 100 * 1024),
+    (err: unknown) => err instanceof PayloadTooLargeError
+  );
+  // Must abort immediately around chunk 2 (128 KB > 100 KB), well before all 10 chunks
+  assert.ok(chunksPulled <= 3, `Expected early abort, pulled ${chunksPulled} chunks`);
+});
+
+test("validateZipEntries rejects ZIP bombs by entry count, single size, total size, and compression ratio", () => {
+  // 1. Entry count > 2000
+  const manyEntries = Array.from({ length: 2001 }, (_, i) => ({
+    entryName: `file-${i}.js`,
+    unixMode: 0o100644,
+    uncompressedSize: 100,
+    compressedSize: 50,
+  }));
+  assert.throws(() => validateZipEntries(manyEntries, "/tmp/extract"), /max 2000/i);
+
+  // 2. Single file > 10 MB
+  assert.throws(
+    () =>
+      validateZipEntries(
+        [{ entryName: "huge.js", unixMode: 0o100644, uncompressedSize: 11 * 1024 * 1024, compressedSize: 5 * 1024 * 1024 }],
+        "/tmp/extract"
+      ),
+    /10 MB/i
+  );
+
+  // 3. Total uncompressed > 100 MB (e.g. 11 files of 9.5 MB each = 104.5 MB)
+  const totalBomb = Array.from({ length: 11 }, (_, i) => ({
+    entryName: `part-${i}.js`,
+    unixMode: 0o100644,
+    uncompressedSize: Math.floor(9.5 * 1024 * 1024),
+    compressedSize: 1024 * 1024,
+  }));
+  assert.throws(() => validateZipEntries(totalBomb, "/tmp/extract"), /100 MB/i);
+
+  // 4. Compression ratio > 100:1 when uncompressed > 1 MB
+  assert.throws(
+    () =>
+      validateZipEntries(
+        [{ entryName: "ratio.js", unixMode: 0o100644, uncompressedSize: 5 * 1024 * 1024, compressedSize: 1024 }],
+        "/tmp/extract"
+      ),
+    /compression ratio/i
+  );
 });

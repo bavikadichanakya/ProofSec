@@ -8,6 +8,7 @@ import { PipelineFactory } from "../../../lib/security/orchestrator/PipelineFact
 import { MetricsAggregator } from "../../../lib/security/telemetry/MetricsAggregator";
 import { checkRateLimitWithResult } from "../../../lib/security/rateLimit";
 import { getTrustedClientIp } from "../../../lib/security/net/clientIp";
+import { PayloadTooLargeError, readRequestTextWithLimit } from "../../../lib/security/net/bodyLimit";
 import { getEnv } from "../../../lib/env";
 import { logger } from "../../../lib/logger";
 
@@ -78,15 +79,18 @@ export async function POST(req: Request) {
   const workspaceManager = new WorkspaceManager();
 
   try {
-    const bodyText = await req.text();
+    let bodyText: string;
+    try {
+      bodyText = await readRequestTextWithLimit(req, MAX_SCAN_BODY_BYTES);
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return NextResponse.json({ error: err.message }, { status: 413, headers });
+      }
+      throw err;
+    }
+
     if (!bodyText) {
       return NextResponse.json({ error: "Empty request body" }, { status: 400, headers });
-    }
-    if (Buffer.byteLength(bodyText, "utf8") > MAX_SCAN_BODY_BYTES) {
-      return NextResponse.json(
-        { error: "Payload too large (max 2 MB)" },
-        { status: 413, headers }
-      );
     }
 
     let rawBody: unknown;
