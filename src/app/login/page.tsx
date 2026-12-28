@@ -82,7 +82,7 @@ function LoginForm() {
   };
 
   return (
-    <SpotlightCard className="w-full max-w-md z-10 shadow-xl">
+    <SpotlightCard className="w-full max-w-md z-10 shadow-xl py-6">
       <form onSubmit={handleLogin}>
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>

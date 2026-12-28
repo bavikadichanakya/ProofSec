@@ -16,9 +16,11 @@ import {
   ShieldAlert,
   FileCheck2,
   Sparkles,
+  Menu,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Routes } from "@/lib/routes";
@@ -208,12 +210,20 @@ export default function LandingPage() {
   const [activeSqliStep, setActiveSqliStep] = useState<number>(0);
   const [activeStage, setActiveStage] = useState<number>(1);
   const [activeArchNode, setActiveArchNode] = useState<number>(1);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const router = useRouter();
   const heroBadgeRef = useRef<HTMLDivElement>(null);
+  const heroCardRef = useRef<HTMLDivElement>(null);
   const investigationRef = useRef<HTMLElement>(null);
   const isHeroBadgeInView = useInViewPause(heroBadgeRef);
   const isInvestigationInView = useInViewPause(investigationRef);
+
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroCardRef,
+    offset: ["start end", "end start"],
+  });
+  const heroParallaxY = useTransform(heroScroll, [0, 1], [12, -16]);
 
   // Track scroll position for compact pill styling & active section via IntersectionObserver
   useEffect(() => {
@@ -340,8 +350,55 @@ export default function LandingPage() {
             >
               {isCheckingAuth ? "Starting..." : "Launch Console"}
             </MagneticButton>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="md:hidden p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+
+        {/* Responsive Mobile Menu Drawer */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 380, damping: 30 }}
+              className="pointer-events-auto md:hidden absolute top-16 inset-x-4 mx-auto max-w-md rounded-2xl border border-border bg-background/98 backdrop-blur-xl p-3 shadow-2xl flex flex-col gap-1"
+            >
+              {NAV_ITEMS.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    activeSection === item.id
+                      ? "bg-surface-active text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-surface-hover"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <div className="h-px bg-border my-1" />
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3.5 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
+              >
+                Sign In
+              </Link>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* HERO SECTION */}
@@ -407,6 +464,7 @@ export default function LandingPage() {
 
         {/* Interactive Hero SQLi Inspector Card */}
         <BlurFade delay={0.3} className="w-full max-w-4xl">
+          <motion.div ref={heroCardRef} style={{ y: heroParallaxY }} className="transform-gpu">
           <SpotlightCard className="w-full text-left shadow-2xl shadow-black/60">
             {/* IDE Header */}
             <div className="min-h-12 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-zinc-950/90">
@@ -543,6 +601,7 @@ export default function LandingPage() {
               </div>
             </div>
           </SpotlightCard>
+          </motion.div>
         </BlurFade>
       </section>
 
@@ -734,20 +793,30 @@ export default function LandingPage() {
           </div>
 
           <SpotlightCard className="p-5 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 dark:text-cyan-300">
-                  {currentArch.role}
-                </span>
-                <h3 className="font-heading font-semibold text-base text-foreground">
-                  {currentArch.label}
-                </h3>
-              </div>
-              <span className="text-[11px] font-mono text-muted-foreground">
-                Stage {activeArchNode + 1} of {SSAE_NODES.length}
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">{currentArch.detail}</p>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentArch.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 dark:text-cyan-300">
+                      {currentArch.role}
+                    </span>
+                    <h3 className="font-heading font-semibold text-base text-foreground">
+                      {currentArch.label}
+                    </h3>
+                  </div>
+                  <span className="text-[11px] font-mono text-muted-foreground">
+                    Stage {activeArchNode + 1} of {SSAE_NODES.length}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">{currentArch.detail}</p>
+              </motion.div>
+            </AnimatePresence>
           </SpotlightCard>
         </div>
       </section>

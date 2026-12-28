@@ -140,31 +140,31 @@ export default function DashboardPage() {
 
       {/* 2b. Runtime & Compliance Engines */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <Link href={Routes.guardrails()}>
+        <Link href={Routes.guardrails()} className="group block">
           <SpotlightCard className="p-4 h-full cursor-pointer">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">RUNTIME GUARDRAILS</span>
-              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
             </div>
             <div className="text-sm font-semibold text-foreground">Prompt &amp; PII Interceptor</div>
             <p className="text-xs text-muted-foreground mt-1">Simulate block, redact, and log-only policies locally.</p>
           </SpotlightCard>
         </Link>
-        <Link href={Routes.redTeam()}>
+        <Link href={Routes.redTeam()} className="group block">
           <SpotlightCard className="p-4 h-full cursor-pointer">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-mono text-rose-600 dark:text-rose-400">DAST RED-TEAM</span>
-              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
             </div>
             <div className="text-sm font-semibold text-foreground">Adversarial Attack Suites</div>
             <p className="text-xs text-muted-foreground mt-1">Probe live endpoints or mock://vulnerable &amp; mock://hardened.</p>
           </SpotlightCard>
         </Link>
-        <Link href={Routes.compliance()}>
+        <Link href={Routes.compliance()} className="group block">
           <SpotlightCard className="p-4 h-full cursor-pointer">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-mono text-cyan-600 dark:text-cyan-400">COMPLIANCE ENGINE</span>
-              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+              <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
             </div>
             <div className="text-sm font-semibold text-foreground">EU AI Act &amp; India DPDP</div>
             <p className="text-xs text-muted-foreground mt-1">Export JSON, Markdown, and HTML compliance audits.</p>
@@ -179,7 +179,9 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold tracking-tight">Connected Repositories</h2>
             {repositories.length > 0 && (
-              <Button variant="ghost" size="sm" className="text-muted-foreground">View all <ArrowRight className="w-4 h-4 ml-1" /></Button>
+              <Link href={Routes.repositoriesList()}>
+                <Button variant="ghost" size="sm" className="text-muted-foreground">View all <ArrowRight className="w-4 h-4 ml-1" /></Button>
+              </Link>
             )}
           </div>
 
