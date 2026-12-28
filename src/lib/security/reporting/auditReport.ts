@@ -7,6 +7,8 @@ export interface AuditReportInput {
   commitSha: string;
   generatedAt?: string | Date;
   filesScanned?: number;
+  skippedFilesCount?: number;
+  skippedFiles?: Array<{ path: string; reason: string }>;
   securityScore?: number | null;
   issues: any[];
 }
@@ -306,6 +308,7 @@ export function buildAuditReportHtml(input: AuditReportInput): string {
   const unverifiedOrFailed = normalized.filter(
     (item) => item.verificationStatus === "UNVERIFIED" || item.verificationStatus === "FAILED"
   );
+  const skippedCount = input.skippedFilesCount ?? input.skippedFiles?.length ?? 0;
 
   const primaryHtml =
     primaryFindings.length === 0
@@ -498,6 +501,7 @@ export function buildAuditReportHtml(input: AuditReportInput): string {
     <section class="info-box" aria-label="Scope and Limitations">
       <h2 class="section-heading" style="margin-top:0;">Scope, Target &amp; Limitations</h2>
       <p><strong>Target:</strong> ${escapeHtml(input.repositoryName || "Target Repository")} (branch <code>${escapeHtml(input.branchName || "main")}</code>, commit <code>${escapeHtml(shortSha)}</code>, ${escapeHtml(input.filesScanned ?? 1)} file(s) analyzed on ${escapeHtml(dateLabel)}).</p>
+      <p><strong>Coverage &amp; Skipped Files:</strong> ${skippedCount > 0 ? `${escapeHtml(skippedCount)} file(s) were skipped due to the 500-file / 512 KB in-memory cap or unreadable/binary content; treat this as a partial scan.` : `0 files skipped (in-memory discovery cap: 500 files / 512 KB per file).`}</p>
       <p><strong>Limitations:</strong> Baseline CVSS 3.1 scores and vectors are deterministic CWE-derived estimates rather than environment-specific exploitability scores. The Express <code>csurf()</code> CSRF heuristic does not detect custom CSRF middleware or <code>SameSite</code> cookie protections. Static analysis does not execute live exploits.</p>
     </section>
 
@@ -533,6 +537,7 @@ export function buildAuditReportMarkdown(input: AuditReportInput): string {
   const unverifiedOrFailed = normalized.filter(
     (item) => item.verificationStatus === "UNVERIFIED" || item.verificationStatus === "FAILED"
   );
+  const skippedCount = input.skippedFilesCount ?? input.skippedFiles?.length ?? 0;
 
   const lines: string[] = [
     `# ProofSec XAI Security Audit Report`,
@@ -554,6 +559,7 @@ export function buildAuditReportMarkdown(input: AuditReportInput): string {
     `- **Branch:** ${input.branchName || "main"}`,
     `- **Commit:** ${(input.commitSha || "local").slice(0, 12)}`,
     `- **Files Scanned:** ${input.filesScanned ?? 1}`,
+    `- **Skipped Files:** ${skippedCount} (discovery cap: 500 files / 512 KB per file${skippedCount > 0 ? " — partial scan" : ""})`,
     `- **Generated:** ${dateLabel}`,
     `- **Limitations:** Baseline CVSS 3.1 vectors are deterministic CWE-derived estimates. The Express \`csurf()\` heuristic does not detect custom CSRF middleware or \`SameSite\` cookie protections. Static analysis does not execute live exploits.`,
     ``,

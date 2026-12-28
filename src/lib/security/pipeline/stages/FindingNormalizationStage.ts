@@ -2,6 +2,7 @@ import { AnalysisContext, VerifiedEvidence } from "../../context/AnalysisContext
 import { PipelineStage } from "../interfaces/PipelineStage";
 import { normalizeCweId } from "../../scoring/securityScore";
 import path from "path";
+import * as ts from "typescript";
 
 const SEVERITY_RANK: Record<string, number> = {
   CRITICAL: 4,
@@ -42,6 +43,37 @@ const MEDIUM_CWES = new Set([
   "CWE-1321", // Prototype Pollution
 ]);
 
+function getScriptKindForPath(filePath: string): ts.ScriptKind | null {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === ".ts") return ts.ScriptKind.TS;
+  if (ext === ".tsx") return ts.ScriptKind.TSX;
+  if (ext === ".js" || ext === ".mjs" || ext === ".cjs") return ts.ScriptKind.JS;
+  if (ext === ".jsx") return ts.ScriptKind.JSX;
+  return null;
+}
+
+function getAstFunctionName(node: ts.Node): string | null {
+  if ((ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) && node.name) {
+    return node.name.getText();
+  }
+  if (ts.isConstructorDeclaration(node)) {
+    return "constructor";
+  }
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+    const parent = node.parent;
+    if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
+      return parent.name.text;
+    }
+    if (ts.isPropertyAssignment(parent)) {
+      return parent.name.getText();
+    }
+    if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+      return parent.left.getText();
+    }
+  }
+  return null;
+}
+
 function inferEnclosingBlock(
   evidence: VerifiedEvidence,
   context: AnalysisContext
@@ -64,22 +96,45 @@ function inferEnclosingBlock(
     return "module";
   }
 
+  // 1. AST-based enclosing function resolution for JS/TS/JSX/TSX
+  const scriptKind = getScriptKindForPath(file);
+  if (scriptKind !== null) {
+    try {
+      const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, scriptKind);
+      const lineStarts = sourceFile.getLineStarts();
+      const lineIndex = Math.min(Math.max(0, evidence.rawResult.line - 1), lineStarts.length - 1);
+      const targetPos = lineStarts[lineIndex];
+
+      let innermostName: string | null = null;
+      const visit = (node: ts.Node) => {
+        if (targetPos >= node.getStart(sourceFile) && targetPos <= node.getEnd()) {
+          const fnName = getAstFunctionName(node);
+          if (fnName) innermostName = fnName;
+          ts.forEachChild(node, visit);
+        }
+      };
+      visit(sourceFile);
+      if (innermostName) return innermostName;
+      return "module";
+    } catch {
+      // Fallback to regex below if AST parse fails
+    }
+  }
+
+  // 2. Fallback for non-JS/TS languages
   const lines = content.split(/\r?\n/);
   const startIdx = Math.min(lines.length - 1, evidence.rawResult.line - 1);
   const fnPatterns = [
+    /(?:async\s+)?def\s+([A-Za-z0-9_]+)/,
     /(?:async\s+)?function\s+([A-Za-z0-9_$]+)/,
-    /(?:this|exports|module\.exports)\.([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\(|function)/,
-    /(?:const|let|var)\s+([A-Za-z0-9_$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z0-9_$]+)\s*=>/,
-    /([A-Za-z0-9_$]+)\s*\([^)]*\)\s*\{/,
+    /func\s+([A-Za-z0-9_]+)/,
   ];
 
   for (let i = startIdx; i >= 0; i--) {
     const lineText = lines[i];
     for (const pattern of fnPatterns) {
       const m = lineText.match(pattern);
-      if (m && m[1] && !["if", "for", "while", "switch", "catch"].includes(m[1])) {
-        return m[1];
-      }
+      if (m && m[1]) return m[1];
     }
   }
   return "module";

@@ -100,28 +100,36 @@ export class FileDiscoveryStage implements PipelineStage {
       const discoveredFiles = await walkDir(scanRoot);
       context.files = discoveredFiles;
 
-      // Load file contents (cap at 500 files / 500KB per file to avoid OOM)
+      // Load file contents (cap at 500 files / 512KB per file to avoid OOM)
       let loaded = 0;
       for (const filePath of discoveredFiles) {
-        if (loaded >= 500) break;
+        const rel = path.relative(scanRoot, filePath).replace(/\\/g, "/");
+        if (loaded >= 500) {
+          context.skippedFiles.push({ path: rel, reason: "MAX_FILES_LIMIT" });
+          continue;
+        }
         try {
           const fileStat = await fs.stat(filePath);
-          if (fileStat.size > 512 * 1024) continue; // skip files > 512KB
+          if (fileStat.size > 512 * 1024) {
+            context.skippedFiles.push({ path: rel, reason: "SIZE_LIMIT" });
+            continue;
+          }
           const content = await fs.readFile(filePath, "utf8");
           context.fileContents[filePath] = content;
           // Also index by relative path from scanRoot for Semgrep result matching
-          const rel = path.relative(scanRoot, filePath);
           context.fileContents[rel] = content;
           loaded++;
         } catch {
-          // Non-text files — skip
+          context.skippedFiles.push({ path: rel, reason: "BINARY_OR_UNREADABLE" });
         }
       }
 
       // Expose the resolved scan root for engines (Semgrep needs the actual dir)
       context.repositoryPath = scanRoot;
 
-      console.log(`[FileDiscoveryStage] Discovered ${discoveredFiles.length} files, loaded ${loaded} into memory. Scan root: ${scanRoot}`);
+      console.log(
+        `[FileDiscoveryStage] Discovered ${discoveredFiles.length} files, loaded ${loaded} into memory, skipped ${context.skippedFiles.length}. Scan root: ${scanRoot}`
+      );
     }
   }
 }

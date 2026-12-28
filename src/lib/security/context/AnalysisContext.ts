@@ -13,9 +13,17 @@ export interface VerifiedEvidence {
   verifiedTrace: any[];
 }
 
+export type SkippedFileReason = "MAX_FILES_LIMIT" | "SIZE_LIMIT" | "BINARY_OR_UNREADABLE";
+
+export interface SkippedFile {
+  path: string;
+  reason: SkippedFileReason;
+}
+
 export class AnalysisContext {
   public repositoryPath: string;
   public files: string[] = [];
+  public skippedFiles: SkippedFile[] = [];
   public rawEngineResults: RawEngineResult[] = [];
   public verifiedEvidence: VerifiedEvidence[] = [];
   public canonicalFindings: CanonicalFinding[] = [];
