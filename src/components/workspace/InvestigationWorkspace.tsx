@@ -32,7 +32,8 @@ import {
   History,
   Check,
   Printer,
-  FileCode
+  FileCode,
+  FolderTree
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,8 @@ const WorkspaceHeader: React.FC = () => {
     switchCommit,
     metrics, 
     setIsSearchModalOpen, 
+    isLeftPanelOpen,
+    setIsLeftPanelOpen,
     isRightPanelOpen,
     setIsRightPanelOpen,
     isLoading, 
@@ -364,6 +367,19 @@ const WorkspaceHeader: React.FC = () => {
         <TutorialButton className="h-7 px-2.5 rounded-lg hidden sm:inline-flex" />
 
         <button
+          onClick={() => setIsLeftPanelOpen(!isLeftPanelOpen)}
+          className={`hidden lg:inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border text-xs font-sans font-medium transition-colors whitespace-nowrap ${
+            isLeftPanelOpen
+              ? "bg-[var(--accent-info)]/10 text-[var(--accent-info)] border-[var(--accent-info)]/30"
+              : "bg-background text-muted-foreground hover:text-foreground border-border-subtle"
+          }`}
+          title={isLeftPanelOpen ? "Hide Repository Explorer" : "Open Repository Explorer"}
+        >
+          <FolderTree className="w-3.5 h-3.5 shrink-0" />
+          <span>Explorer</span>
+        </button>
+
+        <button
           onClick={() => setIsRightPanelOpen(!isRightPanelOpen)}
           className={`hidden lg:inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border text-xs font-sans font-medium transition-colors whitespace-nowrap ${
             isRightPanelOpen
@@ -491,7 +507,7 @@ const WorkspaceHeader: React.FC = () => {
 };
 
 const WorkspaceLayout: React.FC = () => {
-  const { isLoading, error } = useWorkspace();
+  const { isLoading, error, isLeftPanelOpen, setIsLeftPanelOpen, isRightPanelOpen, setIsRightPanelOpen } = useWorkspace();
   const [mobilePane, setMobilePane] = useState<"explorer" | "editor" | "copilot">("editor");
 
   if (isLoading) {
@@ -550,22 +566,45 @@ const WorkspaceLayout: React.FC = () => {
         ))}
       </div>
 
-      {/* Main Split Pane Horizontal Viewport */}
+      {/* Main Split Pane Horizontal Viewport (Focus Mode: Code fills 100%, Explorer & Copilot slide over as drawers) */}
       <div className="flex-1 flex min-h-0 relative overflow-hidden w-full">
-        {/* Left Sidebar — Repository Explorer & File Scorecard */}
-        <div className={`${mobilePane === "explorer" ? "flex w-full" : "hidden"} lg:flex lg:w-auto min-h-0`}>
-          <RepositoryExplorer />
-        </div>
-
         {/* Center Viewport — Monaco Editor & Interactive Risk Map */}
         <div className={`${mobilePane === "editor" ? "flex flex-1" : "hidden"} lg:flex lg:flex-1 min-h-0 min-w-0`}>
           <WorkspaceEditor />
         </div>
 
-        {/* Right Sidebar — Context-Aware AI Security Copilot */}
-        <div className={`${mobilePane === "copilot" ? "flex w-full" : "hidden"} lg:flex lg:w-auto min-h-0`}>
-          <AISecurityCopilot />
-        </div>
+        {/* Click-away backdrop for desktop slide-over drawers */}
+        {(isLeftPanelOpen || isRightPanelOpen) && (
+          <div
+            onClick={() => {
+              setIsLeftPanelOpen(false);
+              setIsRightPanelOpen(false);
+            }}
+            className="hidden lg:block absolute inset-0 z-30 bg-foreground/10 backdrop-blur-[1px]"
+          />
+        )}
+
+        {/* Left Slide-Over Drawer — Repository Explorer */}
+        {(mobilePane === "explorer" || isLeftPanelOpen) && (
+          <div
+            className={`${
+              mobilePane === "explorer" ? "flex w-full" : "hidden"
+            } lg:flex lg:absolute lg:inset-y-0 lg:left-0 lg:z-40 min-h-0`}
+          >
+            <RepositoryExplorer />
+          </div>
+        )}
+
+        {/* Right Slide-Over Drawer — Context-Aware AI Security Copilot */}
+        {(mobilePane === "copilot" || isRightPanelOpen) && (
+          <div
+            className={`${
+              mobilePane === "copilot" ? "flex w-full" : "hidden"
+            } lg:flex lg:absolute lg:inset-y-0 lg:right-0 lg:z-40 min-h-0`}
+          >
+            <AISecurityCopilot />
+          </div>
+        )}
       </div>
 
       {/* Bottom Activity Engine — True tabbed rendering with context-aware problem filtering */}

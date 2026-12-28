@@ -135,21 +135,11 @@ export const RepositoryExplorer: React.FC = () => {
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
 
   if (!isLeftPanelOpen) {
-    return (
-      <aside className="w-12 bg-surface border-r border-border-subtle flex flex-col items-center py-3 gap-3 shrink-0 transition-all duration-200 z-10">
-        <button 
-          onClick={() => setIsLeftPanelOpen(true)} 
-          className="p-2.5 rounded-lg hover:bg-surface-hover hover:text-foreground text-muted-foreground transition-colors shadow-2xs"
-          title="Expand Repository Explorer"
-        >
-          <PanelLeft className="w-4 h-4" />
-        </button>
-      </aside>
-    );
+    return null;
   }
 
   return (
-    <aside className="w-[224px] min-w-0 bg-surface border-r border-border-subtle flex flex-col h-full shrink-0 select-none overflow-hidden transition-all duration-200 z-10">
+    <aside className="w-[260px] max-w-[85vw] min-w-0 bg-surface border-r border-border flex flex-col h-full shrink-0 select-none overflow-hidden shadow-2xl">
       {/* Workspace Pane Header */}
       <div className="h-9 flex items-center justify-between px-3 border-b border-border-subtle bg-surface-active/20 shrink-0">
         <div className="flex items-center gap-2 truncate">

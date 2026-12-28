@@ -171,17 +171,7 @@ export const AISecurityCopilot: React.FC = () => {
   }, [selectedFinding, issues]);
 
   if (!isRightPanelOpen) {
-    return (
-      <aside className="w-10 bg-surface border-l border-border flex flex-col items-center py-4 gap-4 shrink-0 select-none z-20 shadow-xs">
-        <button
-          onClick={() => setIsRightPanelOpen(true)}
-          className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors flex items-center justify-center group"
-          title="Open AI Security Copilot"
-        >
-          <Sparkles className="w-5 h-5 text-[var(--accent-info)] group-hover:scale-110 transition-transform" />
-        </button>
-      </aside>
-    );
+    return null;
   }
 
   const sev = selectedFinding ? (selectedFinding.metadata?.severity || selectedFinding.finding?.severity || "INFO").toUpperCase() : "INFO";
@@ -198,7 +188,7 @@ export const AISecurityCopilot: React.FC = () => {
   ];
 
   return (
-    <aside className="w-[300px] min-w-0 bg-surface border-l border-border flex flex-col h-full overflow-hidden overflow-x-hidden shrink-0 select-none z-20 shadow-xl transition-all duration-200">
+    <aside className="w-[330px] max-w-[90vw] min-w-0 bg-surface border-l border-border flex flex-col h-full overflow-hidden overflow-x-hidden shrink-0 select-none z-20 shadow-2xl">
       {/* SECTION 1: COPILOT HEADER */}
       <div className="h-9 bg-background border-b border-border-subtle px-3 flex items-center justify-between shrink-0 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">

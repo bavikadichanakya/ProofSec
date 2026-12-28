@@ -132,10 +132,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [filePositions, setFilePositions] = useState<Record<string, number>>({});
   const [isFlashingLine, setIsFlashingLine] = useState<boolean>(false);
 
-  // UI tabs and collapsible viewports
+  // UI tabs and collapsible viewports (Collapsible Focus Mode: Code + Problems by default)
   const [activeTab, setActiveTab] = useState<"code" | "risk-map">("code");
-  const [isLeftPanelOpen, setIsLeftPanelOpen] = useState<boolean>(true);
-  const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(true);
+  const [isLeftPanelOpen, setIsLeftPanelOpen] = useState<boolean>(false);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(false);
   const [isBottomPanelOpen, setIsBottomPanelOpen] = useState<boolean>(true);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState<boolean>(false);
 
