@@ -117,7 +117,7 @@ const MemoizedMonacoView = memo(({
       const line = Math.max(1, iss.deterministic?.lineNumber || iss.lineNumber || 1);
       const sev = (iss.metadata?.severity || iss.finding?.severity || "HIGH").toUpperCase();
       const title = iss.metadata?.title || iss.finding?.title || "Security Vulnerability";
-      const cwe = iss.metadata?.cwe || iss.finding?.cweId || "CWE-89";
+      const cwe = iss.metadata?.cwe || iss.finding?.cweId || "Unclassified";
       const cvss = iss.metadata?.cvssScore ?? (sev === "CRITICAL" ? "9.2 (Critical)" : sev === "HIGH" ? "7.8 (High)" : "5.3 (Medium)");
       const desc = iss.aiAnalysis?.semanticExplanation || iss.finding?.description || "Untrusted user parameter directly reaches critical execution sink.";
       const fixRationale = iss.aiAnalysis?.remediation?.secureReplacement || "Apply strong input sanitization or parameter binding before usage.";
@@ -126,7 +126,7 @@ const MemoizedMonacoView = memo(({
       const evidenceList = iss.evidence || iss.occurrences?.[0]?.evidence || [];
       const evidenceText = evidenceList.length > 0 
         ? evidenceList.map((e: any) => `• **${e.detectionMethod || "AST Engine"}**: ${e.proofSnippet || e.description || "Tainted variable propagated without sanitization"}`).join("\n")
-        : `• **Semgrep Taint Trace**: Data flows unvalidated from HTTP handler parameter to database query execution engine.\n• **Gemini 2.5 AST Verification**: Confirmed exploitable execution reachability with zero sanitization barrier.`;
+        : `• **Semgrep Taint Trace**: Data flows unvalidated from HTTP handler parameter to database query execution engine.\n• **ProofSec AI AST Verification**: Confirmed exploitable execution reachability with zero sanitization barrier.`;
 
       const isSelected = (selectedFinding?.findingId || selectedFinding?.id) === (iss.findingId || iss.id);
 
@@ -279,9 +279,11 @@ export const WorkspaceEditor: React.FC = () => {
     selectedFile, 
     currentFileContent, 
     isFileLoading, 
+    fileError,
     issues, 
     selectedFinding, 
     selectFinding, 
+    selectFile,
     jumpToLine, 
     clearJump,
     isFlashingLine,
@@ -311,6 +313,9 @@ export const WorkspaceEditor: React.FC = () => {
     if (selectedFile.endsWith(".go")) return "go";
     if (selectedFile.endsWith(".json")) return "json";
     if (selectedFile.endsWith(".sql")) return "sql";
+    if (selectedFile.endsWith(".yml") || selectedFile.endsWith(".yaml")) return "yaml";
+    if (selectedFile.endsWith(".html") || selectedFile.endsWith(".htm")) return "html";
+    if (selectedFile.endsWith(".css")) return "css";
     return "javascript";
   }, [selectedFile]);
 
@@ -405,6 +410,18 @@ export const WorkspaceEditor: React.FC = () => {
             <div className="flex-1 flex flex-col items-center justify-center h-full bg-background gap-3 text-xs font-mono text-muted-foreground">
               <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-info)]" />
               <span>Restoring code snapshot from active git commit...</span>
+            </div>
+          ) : fileError ? (
+            <div className="flex-1 flex flex-col items-center justify-center h-full bg-background gap-3 text-xs font-mono text-muted-foreground p-8 text-center">
+              <ShieldAlert className="w-7 h-7 text-amber-400" />
+              <span className="text-sm font-sans font-bold text-foreground">Unable to load source file</span>
+              <span className="text-muted-foreground max-w-md">{fileError}</span>
+              <button
+                onClick={() => selectFile(selectedFile, jumpToLine || undefined)}
+                className="mt-1 px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover border border-border text-foreground text-xs font-sans font-medium transition-colors"
+              >
+                Retry File Fetch
+              </button>
             </div>
           ) : (
             <MemoizedMonacoView 

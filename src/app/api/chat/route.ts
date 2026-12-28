@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth/server";
-import { requireGeminiKey } from "@/lib/env";
+import { getEnv, requireGeminiKey } from "@/lib/env";
+import { fetchWithTimeout } from "@/lib/resilience/circuitBreaker";
 import { logger } from "@/lib/logger";
 
 const ChatRequestSchema = z.object({
@@ -50,6 +51,45 @@ export async function POST(req: Request) {
     }
 
     const { messages, context } = parsed.data;
+
+    if (process.env.AI_PROVIDER === "local") {
+      const env = getEnv();
+      const baseUrl = (env.LOCAL_AI_URL || "http://127.0.0.1:8787").replace(/\/+$/, "");
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (env.LOCAL_API_TOKEN) {
+        headers["X-ProofSec-Token"] = env.LOCAL_API_TOKEN;
+      }
+
+      const lastUserMessage = [...messages].reverse().find((m) => m.role === "user")?.content ?? messages[messages.length - 1].content;
+      const res = await fetchWithTimeout(
+        `${baseUrl}/chat`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            message: lastUserMessage,
+            finding: context ?? null,
+          }),
+        },
+        90_000
+      );
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`Local Cyber-RAG /chat failed (HTTP ${res.status}): ${errText}. Start it with: python api_server.py`);
+      }
+
+      const data = (await res.json()) as { reply?: string; sources?: string[] };
+      const reply = data.reply ?? "";
+      const sources = Array.isArray(data.sources) ? data.sources : [];
+      return NextResponse.json({
+        success: true,
+        reply,
+        sources,
+        data: { reply, sources },
+      });
+    }
+
     const ai = new GoogleGenAI({ apiKey: requireGeminiKey() });
 
     const fullContext = `

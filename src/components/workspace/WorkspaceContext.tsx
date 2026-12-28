@@ -50,6 +50,7 @@ export interface WorkspaceState {
   // Editor persistence & highlighting
   currentFileContent: string;
   isFileLoading: boolean;
+  fileError: string | null;
   jumpToLine: number | null;
   clearJump: () => void;
   saveFilePosition: (filePath: string, lineNumber: number) => void;
@@ -126,6 +127,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [fileContentCache, setFileContentCache] = useState<Record<string, string>>({});
   const [currentFileContent, setCurrentFileContent] = useState<string>("// Select a file to inspect code");
   const [isFileLoading, setIsFileLoading] = useState<boolean>(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [jumpToLine, setJumpToLine] = useState<number | null>(null);
   const [filePositions, setFilePositions] = useState<Record<string, number>>({});
   const [isFlashingLine, setIsFlashingLine] = useState<boolean>(false);
@@ -152,26 +154,40 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const cacheKey = commitSha ? `${path}@${commitSha}` : path;
     if (fileContentCache[cacheKey]) {
+      setFileError(null);
       setCurrentFileContent(fileContentCache[cacheKey]);
       setIsFileLoading(false);
       return;
     }
 
     setIsFileLoading(true);
+    setFileError(null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
     try {
-      const res = await fetch(`/api/investigations/${investigationId}/file?path=${encodeURIComponent(path)}${commitSha ? `&sha=${encodeURIComponent(commitSha)}` : ""}`);
+      const res = await fetch(
+        `/api/investigations/${investigationId}/file?path=${encodeURIComponent(path)}${commitSha ? `&sha=${encodeURIComponent(commitSha)}` : ""}`,
+        { signal: controller.signal }
+      );
       if (res.ok) {
         const data = await res.json();
         const content = data.content || "// File empty or unreadable";
         setFileContentCache(prev => ({ ...prev, [cacheKey]: content }));
         setCurrentFileContent(content);
       } else {
-        const fallback = `// Unreadable file from backend for path: ${path}`;
-        setCurrentFileContent(fallback);
+        const errData = await res.json().catch(() => ({}));
+        const msg = errData?.error || `Failed to load file (HTTP ${res.status})`;
+        setFileError(msg);
+        setCurrentFileContent(`// ${msg}`);
       }
-    } catch (err) {
-      setCurrentFileContent(`// Error reading file from local connection for: ${path}`);
+    } catch (err: any) {
+      const msg = err?.name === "AbortError"
+        ? `Timed out loading ${path}`
+        : err?.message || `Error reading file: ${path}`;
+      setFileError(msg);
+      setCurrentFileContent(`// ${msg}`);
     } finally {
+      clearTimeout(timer);
       setIsFileLoading(false);
     }
   }, [investigationId, fileContentCache]);
@@ -273,18 +289,26 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           setTimeline(data.timeline || []);
           setMetrics(data.metrics || {});
 
-          // Default initial selection: do not auto-select a file right away
-          // so that the Problems table shows all vulnerabilities from the entire repo.
+          // Auto-select the highest-severity finding and load its file/line in Monaco on initial load.
           if (data.issues && data.issues.length > 0 && !selectedFinding) {
+            const rank: Record<string, number> = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1, INFO: 0 };
             const sorted = [...data.issues].sort((a, b) => {
-              const sA = (a.metadata?.severity || a.finding?.severity) === "CRITICAL" ? 4 : 2;
-              const sB = (b.metadata?.severity || b.finding?.severity) === "CRITICAL" ? 4 : 2;
+              const sA = rank[(a.metadata?.severity || a.finding?.severity || "MEDIUM").toUpperCase()] ?? 2;
+              const sB = rank[(b.metadata?.severity || b.finding?.severity || "MEDIUM").toUpperCase()] ?? 2;
               return sB - sA;
             });
             const first = sorted[0];
             setSelectedFindingState(first);
             setSelectedOccurrence(first.occurrence || first.occurrences?.[0] || null);
             setSelectedEvidence(first.evidence?.[0] || null);
+            const firstFile = first.deterministic?.file || first.filePath;
+            const firstLine = first.deterministic?.lineNumber || first.lineNumber || 1;
+            if (firstFile) {
+              setSelectedFile(firstFile);
+              fetchFileContent(firstFile, inv.commit?.sha);
+              setActiveTab("code");
+              setJumpToLine(firstLine);
+            }
           }
         } else if (isSubscribed) {
           setError("Failed to initialize workspace data stream");
@@ -327,6 +351,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     switchCommit,
     currentFileContent,
     isFileLoading,
+    fileError,
     jumpToLine,
     clearJump,
     saveFilePosition,

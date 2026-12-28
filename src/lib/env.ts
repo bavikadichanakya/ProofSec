@@ -5,6 +5,9 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 
   // Core AI & Database (optional at module load for offline/test/CLI contexts)
+  AI_PROVIDER: z.enum(["gemini", "local"]).default("gemini"),
+  LOCAL_AI_URL: z.string().default("http://127.0.0.1:8787"),
+  LOCAL_API_TOKEN: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   OPENROUTER_API_KEY: z.string().optional(),
   DATABASE_URL: z.string().optional(),

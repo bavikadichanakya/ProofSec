@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, requireInvestigationAccess } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchGitHubAPI } from "@/lib/github/provider";
+import { calculateSecurityScore, normalizeCweId } from "@/lib/security/scoring/securityScore";
 
 interface FileNode {
   name: string;
@@ -203,7 +204,7 @@ export async function GET(
         metadata: {
           title: finding.title,
           severity: finding.severity,
-          cwe: finding.cweId || "CWE-89",
+          cwe: normalizeCweId(finding.cweId) || "Unclassified",
           cvssScore: cweData?.cvssScore ?? (finding.severity === "CRITICAL" ? 9.2 : finding.severity === "HIGH" ? 7.8 : finding.severity === "MEDIUM" ? 5.3 : 3.1),
           owaspUrl: cweData?.owaspUrl || "https://owasp.org/Top10/",
           source: (finding as any).source || "HYBRID",
@@ -300,11 +301,12 @@ export async function GET(
           return acc + Math.max(0, e - s);
         }, 0) || 1240;
 
+    const isFailedScan = investigation.status === "FAILED" || scan?.status === "FAILED";
     const metrics = {
       filesScanned: scan?.filesAnalyzed || allFilePaths.length || 1,
       findings: issues.length,
       pipelineDuration,
-      securityScore: scan?.securityScore || Math.max(10, 100 - issues.length * 8),
+      securityScore: isFailedScan ? null : (scan?.securityScore ?? calculateSecurityScore(issues)),
     };
 
     // Construct real pipeline timeline events from StageExecution records or scan checkpoints

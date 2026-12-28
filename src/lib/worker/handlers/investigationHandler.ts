@@ -9,6 +9,7 @@ import { WorkspaceManager } from '@/lib/security/orchestrator/WorkspaceManager';
 import { PipelineFactory } from '@/lib/security/orchestrator/PipelineFactory';
 import { TelemetryRecorder } from '@/lib/security/telemetry/TelemetryRecorder';
 import { AnalysisContext } from '@/lib/security/context/AnalysisContext';
+import { calculateSecurityScore, normalizeCweId } from '@/lib/security/scoring/securityScore';
 
 export interface InvestigationJobPayload {
   investigationId: string;
@@ -93,28 +94,57 @@ export const handleInvestigationJob: JobHandler<InvestigationJobPayload> = async
     await heartbeat();
     await updateInvestigationStage(investigationId, 'DATABASE_PERSISTENCE');
 
-    const scanQueue = await prisma.scanQueue.create({
-      data: { commitId, status: "COMPLETED", finishedAt: new Date() }
-    });
+      const scanQueue = await prisma.scanQueue.create({
+        data: { commitId, status: "COMPLETED", finishedAt: new Date() }
+      });
 
-    const scan = await prisma.scan.create({
-      data: {
-        stageId: (await prisma.stageExecution.create({ data: { pipelineId: (await prisma.pipelineExecution.create({ data: { queueId: scanQueue.id, status: 'COMPLETED' } })).id, name: 'Security Analysis', order: 1, status: 'COMPLETED' } })).id,
-        commitId,
-        repositoryId,
-        status: "COMPLETED",
-        filesAnalyzed: finalContext.files.length || finalContext.canonicalFindings.length,
-        completedAt: new Date(),
-        investigationId,
-      }
-    });
+      const pipelineExec = await prisma.pipelineExecution.create({
+        data: { queueId: scanQueue.id, status: 'COMPLETED' }
+      });
+
+      const warningLogs = finalContext.errors
+        .map((e: any) => e?.message || String(e))
+        .filter(Boolean)
+        .join("\n");
+
+      const stageExec = await prisma.stageExecution.create({
+        data: {
+          pipelineId: pipelineExec.id,
+          name: 'Security Analysis',
+          order: 1,
+          status: 'COMPLETED',
+          logs: warningLogs || `Scanned ${finalContext.files.length} file(s); ${finalContext.canonicalFindings.length} finding(s) verified.`,
+        }
+      });
+
+      const scan = await prisma.scan.create({
+        data: {
+          stageId: stageExec.id,
+          commitId,
+          repositoryId,
+          status: "COMPLETED",
+          securityScore: calculateSecurityScore(finalContext.canonicalFindings),
+          filesAnalyzed: finalContext.files.length || finalContext.canonicalFindings.length,
+          completedAt: new Date(),
+          investigationId,
+        }
+      });
 
     for (const finding of finalContext.canonicalFindings) {
+      const cweId = normalizeCweId(finding.metadata.cwe);
+      if (cweId) {
+        await prisma.cWE.upsert({
+          where: { id: cweId },
+          update: {},
+          create: { id: cweId, name: cweId },
+        });
+      }
       const dbFinding = await prisma.finding.create({
         data: {
           title: finding.metadata.title || "Security Finding",
           description: finding.aiAnalysis.semanticExplanation || "No description provided.",
           severity: (finding.metadata.severity.toUpperCase() as any) || "MEDIUM",
+          cweId,
         }
       });
 
@@ -161,13 +191,35 @@ export const handleInvestigationJob: JobHandler<InvestigationJobPayload> = async
     
   } catch (error: any) {
     logger.error('Investigation failed', error);
+
+    const failedQueue = await prisma.scanQueue.create({
+      data: { commitId, status: "FAILED", finishedAt: new Date() }
+    }).catch(() => null);
+
+    if (failedQueue) {
+      const failedPipeline = await prisma.pipelineExecution.create({
+        data: { queueId: failedQueue.id, status: "FAILED" }
+      }).catch(() => null);
+      if (failedPipeline) {
+        await prisma.stageExecution.create({
+          data: {
+            pipelineId: failedPipeline.id,
+            name: "StaticAnalysisStage",
+            order: 1,
+            status: "FAILED",
+            logs: error.message?.slice(0, 2000) || "Static analysis stage failed",
+          }
+        }).catch(() => null);
+      }
+    }
     
     await prisma.investigation.update({
       where: { id: investigationId },
       data: { 
         status: "FAILED", 
         failedStage: "WorkerPipeline", 
-        failureReason: error.message?.slice(0, 1000) 
+        failureReason: error.message?.slice(0, 1000),
+        ...(failedQueue ? { scanQueueId: failedQueue.id } : {}),
       },
     });
     

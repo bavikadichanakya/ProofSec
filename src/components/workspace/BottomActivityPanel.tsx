@@ -304,7 +304,8 @@ export const BottomActivityPanel: React.FC = () => {
                     const title = iss.metadata?.title || iss.finding?.title || "Untrusted Parameter Propagation";
                     const file = iss.deterministic?.file || iss.filePath || "/src/auth/login.ts";
                     const line = iss.deterministic?.lineNumber || iss.lineNumber || 12;
-                    const cwe = iss.metadata?.cwe || iss.finding?.cweId || "CWE-89";
+                    const cwe = iss.metadata?.cwe || iss.finding?.cweId || "Unclassified";
+                    const shortTitle = title.split(/\r?\n/)[0].split(/(?<=\.)\s+/)[0].trim() || title;
 
                     return (
                       <tr
@@ -325,8 +326,8 @@ export const BottomActivityPanel: React.FC = () => {
                             {sev}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 font-medium tracking-tight text-foreground group-hover:text-[var(--accent-info)] transition-colors">
-                          {title}
+                        <td className="py-2.5 px-3 font-medium tracking-tight text-foreground group-hover:text-[var(--accent-info)] transition-colors max-w-[360px]">
+                          <span className="line-clamp-1" title={title}>{shortTitle}</span>
                         </td>
                         <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground flex items-center gap-1.5">
                           <FileCode className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />

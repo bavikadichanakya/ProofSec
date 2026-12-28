@@ -2,6 +2,12 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceContext";
+import { calculateSecurityScore } from "@/lib/security/scoring/securityScore";
+import {
+  buildAuditReportHtml,
+  buildAuditReportMarkdown,
+  buildAuditReportJson,
+} from "@/lib/security/reporting/auditReport";
 import { RepositoryExplorer } from "./RepositoryExplorer";
 import { WorkspaceEditor } from "./WorkspaceEditor";
 import { AISecurityCopilot } from "./AISecurityCopilot";
@@ -24,7 +30,9 @@ import {
   Clock,
   ShieldAlert,
   History,
-  Check
+  Check,
+  Printer,
+  FileCode
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -48,12 +56,14 @@ const WorkspaceHeader: React.FC = () => {
   const [showOverviewDrawer, setShowOverviewDrawer] = useState(false);
   const [showBranchDropdown, setShowBranchDropdown] = useState(false);
   const [showCommitDropdown, setShowCommitDropdown] = useState(false);
+  const [showExportDropdown, setShowExportDropdown] = useState(false);
   const [realCommits, setRealCommits] = useState<any[]>([]);
   const [realBranches, setRealBranches] = useState<string[]>([]);
 
   const drawerRef = useRef<HTMLDivElement>(null);
   const branchRef = useRef<HTMLDivElement>(null);
   const commitRef = useRef<HTMLDivElement>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
 
   // Fetch real commits from database telemetry
   useEffect(() => {
@@ -105,6 +115,9 @@ const WorkspaceHeader: React.FC = () => {
       if (commitRef.current && !commitRef.current.contains(event.target as Node)) {
         setShowCommitDropdown(false);
       }
+      if (exportRef.current && !exportRef.current.contains(event.target as Node)) {
+        setShowExportDropdown(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -112,7 +125,8 @@ const WorkspaceHeader: React.FC = () => {
 
   if (isLoading || error || !selectedRepository) return null;
 
-  const score = metrics.securityScore ?? Math.max(10, 100 - (issues.length * 8));
+  const isFailed = investigation?.status === "FAILED";
+  const score = isFailed ? null : (metrics.securityScore ?? calculateSecurityScore(issues));
   const criticalCount = issues.filter(i => (i.metadata?.severity || i.finding?.severity) === "CRITICAL").length;
   const highCount = issues.filter(i => (i.metadata?.severity || i.finding?.severity) === "HIGH").length;
 
@@ -257,10 +271,10 @@ const WorkspaceHeader: React.FC = () => {
           title="Click to view full repository security metrics & scan pipeline diagnosis"
         >
           <div className="flex items-center gap-1.5 font-bold">
-            <ShieldCheck className={`w-3.5 h-3.5 ${score < 70 ? "text-[var(--accent-critical)]" : score < 85 ? "text-amber-400" : "text-emerald-400"}`} />
+            <ShieldCheck className={`w-3.5 h-3.5 ${score === null || score < 70 ? "text-[var(--accent-critical)]" : score < 85 ? "text-amber-400" : "text-emerald-400"}`} />
             <span className="text-foreground">Security Score:</span>
-            <span className={`px-1.5 py-0.2 rounded text-[11px] ${score < 70 ? "bg-red-500/20 text-red-400" : score < 85 ? "bg-amber-500/20 text-amber-400" : "bg-emerald-500/20 text-emerald-400"}`}>
-              {score}/100
+            <span className={`px-1.5 py-0.2 rounded text-[11px] ${score === null || score < 70 ? "bg-red-500/20 text-red-400" : score < 85 ? "bg-amber-500/20 text-amber-400" : "bg-emerald-500/20 text-emerald-400"}`}>
+              {score === null ? "FAILED" : `${score}/100`}
             </span>
           </div>
           <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-150 ${showOverviewDrawer ? "rotate-180 text-foreground" : ""}`} />
@@ -347,16 +361,115 @@ const WorkspaceHeader: React.FC = () => {
 
         <TutorialButton className="h-8 px-3 rounded-lg hidden sm:inline-flex" />
 
-        <Button
-          variant="secondary"
-          size="sm"
-          className="text-xs font-sans font-medium gap-1.5 h-8 px-3 rounded-lg border border-border-subtle hover:border-border transition-all shadow-2xs hidden sm:flex"
-          onClick={() => window.print()}
-          title="Export formatted security audit document"
-        >
-          <Download className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Export Audit</span>
-        </Button>
+        <div className="relative hidden sm:block" ref={exportRef}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="text-xs font-sans font-medium gap-1.5 h-8 px-3 rounded-lg border border-border-subtle hover:border-border transition-all shadow-2xs flex items-center"
+            onClick={() => setShowExportDropdown((prev) => !prev)}
+            title="Export formatted security audit report"
+          >
+            <Download className="w-3.5 h-3.5 text-muted-foreground" />
+            <span>Export Audit</span>
+            <ChevronDown className={`w-3 h-3 text-muted-foreground transition-transform duration-150 ${showExportDropdown ? "rotate-180" : ""}`} />
+          </Button>
+
+          {showExportDropdown && (
+            <div className="absolute right-0 top-full mt-1.5 w-56 bg-surface border border-border rounded-xl shadow-2xl py-1 z-50 animate-in fade-in-50 zoom-in-95 duration-100">
+              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border-subtle">
+                Export Audit Report
+              </div>
+              <button
+                onClick={() => {
+                  setShowExportDropdown(false);
+                  const html = buildAuditReportHtml({
+                    repositoryName: selectedRepository?.name || "Target Repository",
+                    branchName: selectedBranch?.name || "main",
+                    commitSha: selectedCommit?.sha || "local",
+                    filesScanned: metrics.filesScanned || 1,
+                    securityScore: score,
+                    issues,
+                  });
+                  const printWindow = window.open("", "_blank", "width=960,height=800");
+                  if (printWindow) {
+                    printWindow.document.open();
+                    printWindow.document.write(html);
+                    printWindow.document.close();
+                    printWindow.focus();
+                    setTimeout(() => printWindow.print(), 200);
+                  } else {
+                    const iframe = document.createElement("iframe");
+                    iframe.style.position = "fixed";
+                    iframe.style.right = "0";
+                    iframe.style.bottom = "0";
+                    iframe.style.width = "0";
+                    iframe.style.height = "0";
+                    iframe.style.border = "0";
+                    iframe.srcdoc = html;
+                    document.body.appendChild(iframe);
+                    iframe.onload = () => {
+                      iframe.contentWindow?.focus();
+                      iframe.contentWindow?.print();
+                      setTimeout(() => document.body.removeChild(iframe), 1000);
+                    };
+                  }
+                }}
+                className="w-full text-left px-3 py-2 text-xs font-sans text-foreground hover:bg-surface-hover flex items-center gap-2 transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5 text-[var(--accent-info)]" />
+                <span>Export PDF (Print Report)</span>
+              </button>
+              <button
+                onClick={() => {
+                  setShowExportDropdown(false);
+                  const md = buildAuditReportMarkdown({
+                    repositoryName: selectedRepository?.name || "Target Repository",
+                    branchName: selectedBranch?.name || "main",
+                    commitSha: selectedCommit?.sha || "local",
+                    filesScanned: metrics.filesScanned || 1,
+                    securityScore: score,
+                    issues,
+                  });
+                  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${(selectedRepository?.name || "proofsec").replace(/[^a-zA-Z0-9_-]/g, "-")}-audit-report.md`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="w-full text-left px-3 py-2 text-xs font-sans text-foreground hover:bg-surface-hover flex items-center gap-2 transition-colors"
+              >
+                <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Download Markdown (.md)</span>
+              </button>
+              <button
+                onClick={() => {
+                  setShowExportDropdown(false);
+                  const json = buildAuditReportJson({
+                    repositoryName: selectedRepository?.name || "Target Repository",
+                    branchName: selectedBranch?.name || "main",
+                    commitSha: selectedCommit?.sha || "local",
+                    filesScanned: metrics.filesScanned || 1,
+                    securityScore: score,
+                    issues,
+                  });
+                  const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${(selectedRepository?.name || "proofsec").replace(/[^a-zA-Z0-9_-]/g, "-")}-audit-report.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="w-full text-left px-3 py-2 text-xs font-sans text-foreground hover:bg-surface-hover flex items-center gap-2 transition-colors"
+              >
+                <FileCode className="w-3.5 h-3.5 text-amber-400" />
+                <span>Download JSON (.json)</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

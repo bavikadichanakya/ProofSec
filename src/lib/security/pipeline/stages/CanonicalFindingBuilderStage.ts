@@ -2,6 +2,7 @@ import { AnalysisContext } from "../../context/AnalysisContext";
 import { PipelineStage } from "../interfaces/PipelineStage";
 import { CanonicalFinding, TraceStep, DataFlowStep, SanitizerAnalysis } from "../../models/CanonicalFinding";
 import { AIAnalysis } from "../../providers/AIProvider";
+import { normalizeCweId } from "../../scoring/securityScore";
 
 export class CanonicalFindingBuilderStage implements PipelineStage {
     name = "CanonicalFindingBuilderStage";
@@ -74,11 +75,16 @@ export class CanonicalFindingBuilderStage implements PipelineStage {
                 source = "HYBRID";
             }
 
+            const normalizedCwe =
+                normalizeCweId(evidence.rawResult.cwe) ||
+                normalizeCweId(ai.remediation?.relatedCWE) ||
+                "Unclassified";
+
             const finding: CanonicalFinding = {
                 metadata: {
                     id: crypto.randomUUID(),
                     title: evidence.rawResult.message || `Vulnerability at ${evidence.rawResult.file}:${evidence.rawResult.line}`,
-                    cwe: evidence.rawResult.cwe || ai.remediation?.relatedCWE || "Unknown",
+                    cwe: normalizedCwe,
                     owaspCategory: evidence.rawResult.owasp || "Unknown",
                     severity: evidence.rawResult.severity as any || "MEDIUM",
                     confidence: computedConfidence,

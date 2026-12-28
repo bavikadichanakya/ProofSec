@@ -209,7 +209,7 @@ export const AISecurityCopilot: React.FC = () => {
             AI Security Copilot
           </span>
           <Badge variant="outline" className="px-1.5 py-0 text-[9px] font-mono text-[var(--accent-info)] border-[var(--accent-info)]/30">
-            Gemini 2.5
+            ProofSec AI
           </Badge>
         </div>
         <button
@@ -292,7 +292,7 @@ export const AISecurityCopilot: React.FC = () => {
           </div>
 
           {/* SECTION 3: CONVERSATION VIEWPORT */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-4 min-h-0 bg-surface/30 select-text">
+          <div className="overflow-y-auto p-3.5 space-y-3 min-h-0 max-h-full bg-surface/30 select-text">
             {messages.map((m) => (
               <div
                 key={m.id}
@@ -313,7 +313,7 @@ export const AISecurityCopilot: React.FC = () => {
                     : "bg-background border border-border text-foreground font-sans"
                 }`}>
                   <div className="flex items-center justify-between border-b border-border-subtle/50 pb-1.5 mb-0.5 text-[10px] opacity-80 font-mono">
-                    <span className="font-bold uppercase tracking-wider">{m.role === "user" ? "Investigator" : "Gemini 2.5 Oracle"}</span>
+                    <span className="font-bold uppercase tracking-wider">{m.role === "user" ? "Investigator" : "ProofSec AI"}</span>
                     <span>{m.timestamp}</span>
                   </div>
                   <div className="whitespace-pre-wrap leading-relaxed select-text font-normal">{m.content}</div>
@@ -385,7 +385,7 @@ export const AISecurityCopilot: React.FC = () => {
               <input
                 aria-label="Ask AI about this finding"
                 type="text"
-                placeholder="Ask Gemini 2.5 about this finding..."
+                placeholder="Ask ProofSec AI about this finding..."
                 value={inputPrompt}
                 onChange={(e) => setInputPrompt(e.target.value)}
                 disabled={isSynthesizing}
@@ -402,7 +402,7 @@ export const AISecurityCopilot: React.FC = () => {
             </form>
 
             <span className="text-[10px] font-mono text-muted-foreground text-center">
-              Gemini 2.5 Security Oracle utilizes deterministic AST reachability metrics.
+              ProofSec AI Security Assistant utilizes deterministic AST reachability metrics.
             </span>
           </div>
         </div>

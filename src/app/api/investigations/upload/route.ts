@@ -11,6 +11,7 @@ import { TelemetryRecorder } from "@/lib/security/telemetry/TelemetryRecorder";
 import { AnalysisContext } from "@/lib/security/context/AnalysisContext";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import { calculateSecurityScore, normalizeCweId } from "@/lib/security/scoring/securityScore";
 
 const MAX_ZIP_BYTES = 20 * 1024 * 1024; // 20 MB
 
@@ -156,6 +157,7 @@ export async function POST(request: Request) {
           commitId: commit.id,
           repositoryId: repository.id,
           status: "COMPLETED",
+          securityScore: calculateSecurityScore(finalContext.canonicalFindings),
           filesAnalyzed: finalContext.files.length || finalContext.canonicalFindings.length,
           completedAt: new Date(),
           investigationId: investigation.id,
@@ -163,11 +165,20 @@ export async function POST(request: Request) {
       });
 
       for (const finding of finalContext.canonicalFindings) {
+        const cweId = normalizeCweId(finding.metadata.cwe);
+        if (cweId) {
+          await prisma.cWE.upsert({
+            where: { id: cweId },
+            update: {},
+            create: { id: cweId, name: cweId },
+          });
+        }
         const dbFinding = await prisma.finding.create({
           data: {
             title: finding.metadata.title || "Security Finding",
             description: finding.aiAnalysis.semanticExplanation || "No description provided.",
             severity: (finding.metadata.severity.toUpperCase() as any) || "MEDIUM",
+            cweId,
           },
         });
         const dbOccurrence = await prisma.occurrence.create({

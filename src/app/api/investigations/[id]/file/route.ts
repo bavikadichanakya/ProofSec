@@ -50,39 +50,60 @@ export async function GET(
     let fileContent: string | null = null;
     let fromGitHub = false;
 
-    // 1. Attempt live GitHub contents API retrieval
+    // 1. Attempt live GitHub contents API retrieval (authenticated or public)
     if (investigation.repository?.owner && investigation.repository?.name && investigation.commit?.sha) {
       try {
-        const supabase = await createClient();
-        const { data: { session } } = await supabase.auth.getSession();
+        let token: string | undefined;
+        try {
+          const supabase = await createClient();
+          const { data: { session } } = await supabase.auth.getSession();
+          token = session?.provider_token ?? undefined;
+        } catch {
+          // Proceed unauthenticated for public repositories
+        }
 
-        if (session?.provider_token) {
-          const owner = investigation.repository.owner;
-          const repo = investigation.repository.name;
-          const ref = investigation.commit.sha;
-          const encodedPath = encodeURIComponent(filePath).replace(/%2F/g, "/");
+        const owner = investigation.repository.owner;
+        const repo = investigation.repository.name;
+        const ref = investigation.commit.sha;
+        const encodedPath = encodeURIComponent(filePath).replace(/%2F/g, "/");
 
-          const githubRes = await fetch(
-            `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}?ref=${ref}`,
+        const headers: Record<string, string> = {
+          Accept: "application/vnd.github.v3+json",
+        };
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+
+        const githubRes = await fetch(
+          `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`,
+          {
+            headers,
+            signal: AbortSignal.timeout(8000),
+          }
+        );
+
+        if (githubRes.ok) {
+          const githubData = await githubRes.json();
+          if (githubData && githubData.content && githubData.encoding === "base64") {
+            fileContent = Buffer.from(githubData.content, "base64").toString("utf-8");
+            fromGitHub = true;
+          }
+        } else {
+          // Fallback to raw.githubusercontent.com for public repos (avoids API rate limit / 1MB contents limit)
+          const rawRes = await fetch(
+            `https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(ref)}/${encodedPath}`,
             {
-              headers: {
-                Authorization: `Bearer ${session.provider_token}`,
-                Accept: "application/vnd.github.v3+json",
-              },
+              headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+              signal: AbortSignal.timeout(8000),
             }
           );
-
-          if (githubRes.ok) {
-            const githubData = await githubRes.json();
-            if (githubData && githubData.content && githubData.encoding === "base64") {
-              // Decode base64 to UTF-8
-              fileContent = Buffer.from(githubData.content, "base64").toString("utf-8");
-              fromGitHub = true;
-            }
+          if (rawRes.ok) {
+            fileContent = await rawRes.text();
+            fromGitHub = true;
           }
         }
       } catch (err) {
-        console.warn(`Live GitHub file retrieval failed for ${filePath}, attempting offline database fallback`, err);
+        console.warn(`Live GitHub file retrieval failed for ${filePath}, attempting offline fallback`, err);
       }
     }
 

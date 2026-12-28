@@ -2,6 +2,7 @@ import { SecurityAnalysisOrchestrator } from "./SecurityAnalysisOrchestrator";
 import { TelemetryRecorder } from "../telemetry/TelemetryRecorder";
 import { SemgrepEngine } from "../engines/SemgrepEngine";
 import { GeminiProvider } from "../providers/GeminiProvider";
+import { LocalCyberRagProvider } from "../providers/LocalCyberRagProvider";
 import { FileDiscoveryStage } from "../pipeline/stages/FileDiscoveryStage";
 import { StaticAnalysisStage } from "../pipeline/stages/StaticAnalysisStage";
 import { AIFallbackAnalysisStage } from "../pipeline/stages/AIFallbackAnalysisStage";
@@ -19,7 +20,10 @@ export class PipelineFactory {
     
     // Instantiate concrete providers (In a full DI setup, these would be injected)
     const staticEngine: SecurityEnginePlugin = new SemgrepEngine();
-    const aiProvider = new GeminiProvider();
+    const aiProvider: AIProvider =
+      process.env.AI_PROVIDER === "local"
+        ? new LocalCyberRagProvider()
+        : new GeminiProvider();
 
     // Register stages in order
     orchestrator.registerStage(new FileDiscoveryStage());
