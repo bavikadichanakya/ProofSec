@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  createPinnedLookup,
   validateOutboundUrl,
   sanitizeCustomHeaders,
   safeFetch,
@@ -279,4 +280,76 @@ test("validateZipEntries rejects ZIP bombs by entry count, single size, total si
       ),
     /compression ratio/i
   );
+});
+
+test("malformed extra.dataflow_trace downgrades to LIKELY instead of CONFIRMED", async () => {
+  // Boolean or empty object must NOT auto-confirm
+  assert.equal(hasRealSourceAndSink(undefined, { dataflow_trace: true }, 4), false);
+  assert.equal(hasRealSourceAndSink(undefined, { dataflow_trace: {} }, 4), false);
+  assert.equal(
+    hasRealSourceAndSink(
+      undefined,
+      { dataflow_trace: { taint_source: [null, { location: { path: "app.js", start: { line: 2 } } }] } },
+      4
+    ),
+    false
+  );
+
+  // Valid structured Semgrep dataflow_trace passes
+  assert.equal(
+    hasRealSourceAndSink(
+      undefined,
+      {
+        dataflow_trace: {
+          taint_source: [null, { location: { path: "app.js", start: { line: 2 } } }],
+          taint_sink: [null, { location: { path: "app.js", start: { line: 4 } } }],
+        },
+      },
+      4
+    ),
+    true
+  );
+
+  const ctx = new AnalysisContext("/repo");
+  ctx.fileContents["/repo/app.js"] = "const a = 1;\nconst q = req.query.id;\nconst b = 2;\ndb.query(q);\n";
+  ctx.verifiedEvidence = [
+    {
+      rawResult: {
+        engine: "Semgrep",
+        ruleId: "proofsec-sql-injection",
+        file: "/repo/app.js",
+        line: 4,
+        message: "SQLi",
+        severity: "CRITICAL",
+        snippet: "db.query(q);",
+        extra: { dataflow_trace: { malformed: true } },
+      },
+      isValid: false,
+      verifiedTrace: [],
+    },
+  ];
+  await new EvidenceVerificationStage().execute(ctx);
+  assert.equal(ctx.verifiedEvidence[0].verificationStatus, "LIKELY");
+  assert.equal(ctx.verifiedEvidence[0].isValid, true);
+});
+
+test("createPinnedLookup returns only the pre-validated public IP", async () => {
+  const pinned = createPinnedLookup([{ address: "93.184.216.34", family: 4 }]);
+
+  await new Promise<void>((resolve, reject) => {
+    pinned("example.com", { all: false }, (err: any, address: string, family: number) => {
+      if (err) return reject(err);
+      assert.equal(address, "93.184.216.34");
+      assert.equal(family, 4);
+      resolve();
+    });
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    pinned("example.com", { all: true }, (err: any, addresses: any[]) => {
+      if (err) return reject(err);
+      assert.deepEqual(addresses, [{ address: "93.184.216.34", family: 4 }]);
+      resolve();
+    });
+  });
 });

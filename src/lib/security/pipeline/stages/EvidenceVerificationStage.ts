@@ -16,22 +16,41 @@ function isBlankOrCommentLine(lineText: string): boolean {
   );
 }
 
+function extractSemgrepTraceEndpoints(traceObj: any): any[] | null {
+  if (!traceObj || typeof traceObj !== "object") return null;
+  const srcLoc = traceObj.taint_source?.[1]?.location || traceObj.taint_source?.location;
+  const sinkLoc = traceObj.taint_sink?.[1]?.location || traceObj.taint_sink?.location;
+  const srcLine = Number(srcLoc?.start?.line);
+  const sinkLine = Number(sinkLoc?.start?.line);
+  if (!Number.isFinite(srcLine) || !Number.isFinite(sinkLine) || srcLine < 1 || sinkLine < 1) {
+    return null;
+  }
+  return [
+    { type: "SOURCE", file: srcLoc?.path, line: srcLine },
+    { type: "SINK", file: sinkLoc?.path, line: sinkLine },
+  ];
+}
+
 export function hasRealSourceAndSink(
   dataFlow: any[] | undefined,
   extra: any,
   targetLineNo?: number
 ): boolean {
-  if (extra?.dataflow_trace) return true;
-  if (!Array.isArray(dataFlow) || dataFlow.length < 2) return false;
+  const effectiveFlow =
+    Array.isArray(dataFlow) && dataFlow.length >= 2
+      ? dataFlow
+      : extractSemgrepTraceEndpoints(extra?.dataflow_trace);
 
-  const sourceIndex = dataFlow.findIndex((df) => df?.type === "SOURCE");
-  const sinkIndex = dataFlow.findIndex((df) => df?.type === "SINK");
+  if (!Array.isArray(effectiveFlow) || effectiveFlow.length < 2) return false;
+
+  const sourceIndex = effectiveFlow.findIndex((df) => df?.type === "SOURCE");
+  const sinkIndex = effectiveFlow.findIndex((df) => df?.type === "SINK");
   if (sourceIndex === -1 || sinkIndex === -1 || sourceIndex >= sinkIndex) {
     return false;
   }
 
-  const source = dataFlow[sourceIndex];
-  const sink = dataFlow[sinkIndex];
+  const source = effectiveFlow[sourceIndex];
+  const sink = effectiveFlow[sinkIndex];
   const sourceLine = Number(source?.line);
   const sinkLine = Number(sink?.line);
 

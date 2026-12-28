@@ -1,4 +1,6 @@
 import dns from "dns";
+import http from "http";
+import https from "https";
 import net from "net";
 
 export interface DnsLookupAddress {
@@ -144,15 +146,16 @@ export function validateUrlSyntaxAndHost(rawUrl: string): URL {
 /**
  * Validates URL syntax AND resolves DNS records to ensure every returned IP is public.
  */
-export async function validateOutboundUrl(
+export async function validateOutboundUrlWithIps(
   rawUrl: string,
   lookupFn: DnsLookupFn = defaultDnsLookup
-): Promise<URL> {
+): Promise<{ url: URL; addresses: DnsLookupAddress[] }> {
   const parsed = validateUrlSyntaxAndHost(rawUrl);
   const bareHost = parsed.hostname.replace(/^\[|\]$/g, "");
 
-  if (net.isIP(bareHost) !== 0) {
-    return parsed;
+  const ipVersion = net.isIP(bareHost);
+  if (ipVersion !== 0) {
+    return { url: parsed, addresses: [{ address: bareHost, family: ipVersion }] };
   }
 
   let addresses: DnsLookupAddress[];
@@ -172,7 +175,39 @@ export async function validateOutboundUrl(
     }
   }
 
-  return parsed;
+  return { url: parsed, addresses };
+}
+
+export async function validateOutboundUrl(
+  rawUrl: string,
+  lookupFn: DnsLookupFn = defaultDnsLookup
+): Promise<URL> {
+  const { url } = await validateOutboundUrlWithIps(rawUrl, lookupFn);
+  return url;
+}
+
+/**
+ * Creates a Node net.lookup callback pinned to pre-validated public IPs
+ * so DNS rebinding cannot occur between validation and TCP connect.
+ */
+export function createPinnedLookup(addresses: DnsLookupAddress[]) {
+  if (!addresses || addresses.length === 0) {
+    throw new Error("createPinnedLookup requires at least one validated IP");
+  }
+  const primary = addresses[0];
+  return (
+    _hostname: string,
+    optionsOrCb: any,
+    maybeCb?: any
+  ) => {
+    const cb = typeof optionsOrCb === "function" ? optionsOrCb : maybeCb;
+    const opts = typeof optionsOrCb === "object" && optionsOrCb !== null ? optionsOrCb : {};
+    if (opts.all) {
+      cb(null, addresses);
+    } else {
+      cb(null, primary.address, primary.family);
+    }
+  };
 }
 
 /**
@@ -227,9 +262,67 @@ export interface SafeFetchOptions extends RequestInit {
   fetchFn?: typeof fetch;
 }
 
+async function pinnedHttpRequest(
+  targetUrl: URL,
+  addresses: DnsLookupAddress[],
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const isHttps = targetUrl.protocol === "https:";
+  const transport = isHttps ? https : http;
+  const pinnedLookup = createPinnedLookup(addresses);
+
+  return new Promise<Response>((resolve, reject) => {
+    const req = transport.request(
+      {
+        protocol: targetUrl.protocol,
+        hostname: targetUrl.hostname,
+        port: targetUrl.port || (isHttps ? 443 : 80),
+        path: `${targetUrl.pathname}${targetUrl.search}`,
+        method: init.method || "GET",
+        headers: init.headers as Record<string, string>,
+        lookup: pinnedLookup as any,
+        ...(isHttps ? { servername: targetUrl.hostname } : {}),
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () => {
+          const bodyBuffer = Buffer.concat(chunks);
+          const responseHeaders = new Headers();
+          for (const [k, v] of Object.entries(res.headers)) {
+            if (Array.isArray(v)) {
+              v.forEach((item) => responseHeaders.append(k, item));
+            } else if (v !== undefined) {
+              responseHeaders.set(k, v);
+            }
+          }
+          resolve(
+            new Response(bodyBuffer, {
+              status: res.statusCode || 200,
+              statusText: res.statusMessage || "",
+              headers: responseHeaders,
+            })
+          );
+        });
+      }
+    );
+
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error(`Request timed out after ${timeoutMs}ms`));
+    });
+    req.on("error", reject);
+
+    if (typeof init.body === "string" || Buffer.isBuffer(init.body)) {
+      req.write(init.body);
+    }
+    req.end();
+  });
+}
+
 /**
- * SSRF-safe fetch wrapper with manual redirect revalidation (max 3 hops)
- * and automatic stripping of sensitive headers on cross-origin redirects.
+ * SSRF-safe fetch wrapper with DNS-pinned connections (prevents TOCTOU rebinding),
+ * manual redirect revalidation (max 3 hops), and stripping of sensitive headers on cross-origin redirects.
  */
 export async function safeFetch(
   rawUrl: string,
@@ -239,12 +332,12 @@ export async function safeFetch(
     timeoutMs = 10_000,
     maxRedirects = 3,
     lookupFn = defaultDnsLookup,
-    fetchFn = fetch,
+    fetchFn,
     headers: rawHeaders,
     ...restInit
   } = options;
 
-  let currentUrl = await validateOutboundUrl(rawUrl, lookupFn);
+  let { url: currentUrl, addresses: currentAddresses } = await validateOutboundUrlWithIps(rawUrl, lookupFn);
   let currentHeaders = sanitizeCustomHeaders(
     rawHeaders && !Array.isArray(rawHeaders) && !(rawHeaders instanceof Headers)
       ? (rawHeaders as Record<string, string>)
@@ -252,12 +345,14 @@ export async function safeFetch(
   );
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    const res = await fetchFn(currentUrl.toString(), {
-      ...restInit,
-      headers: currentHeaders,
-      redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const res = fetchFn
+      ? await fetchFn(currentUrl.toString(), {
+          ...restInit,
+          headers: currentHeaders,
+          redirect: "manual",
+          signal: AbortSignal.timeout(timeoutMs),
+        })
+      : await pinnedHttpRequest(currentUrl, currentAddresses, { ...restInit, headers: currentHeaders }, timeoutMs);
 
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
@@ -269,13 +364,14 @@ export async function safeFetch(
       }
 
       const nextUrlRaw = new URL(location, currentUrl).toString();
-      const nextUrl = await validateOutboundUrl(nextUrlRaw, lookupFn);
+      const validatedNext = await validateOutboundUrlWithIps(nextUrlRaw, lookupFn);
 
-      if (nextUrl.origin !== currentUrl.origin) {
+      if (validatedNext.url.origin !== currentUrl.origin) {
         currentHeaders = stripSensitiveHeaders(currentHeaders);
       }
 
-      currentUrl = nextUrl;
+      currentUrl = validatedNext.url;
+      currentAddresses = validatedNext.addresses;
       continue;
     }
 
