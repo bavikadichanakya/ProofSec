@@ -163,7 +163,7 @@ async function runSingleProbe(
     } else {
       outcome = "NOT_DETECTED";
       passed = true;
-      evidenceReason = `HTTP ${statusCode}: target refused or neutralized probe`;
+      evidenceReason = `HTTP ${statusCode}: no vulnerability indicator detected`;
     }
   }
 

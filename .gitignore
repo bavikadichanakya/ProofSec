@@ -47,3 +47,12 @@ next-env.d.ts
 
 # ProofSec local runtime telemetry
 /.proofsec/
+
+# root scratch & debug scripts
+check_db.ts
+check_users.js
+scratch_query.ts
+import_error_dump.txt
+lint_results.txt
+qa-script.js
+test_pg.js
