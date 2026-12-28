@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { logger } from "@/lib/logger";
-import { fetchWithTimeout } from "@/lib/resilience/circuitBreaker";
+import { safeFetch, sanitizeCustomHeaders, validateOutboundUrl } from "@/lib/security/net/ssrfGuard";
 import { logAuditEvent } from "@/lib/security/audit";
 import { guardrailPolicyEngine } from "@/lib/guardrails/policyEngine";
 import { dastStore } from "./dastStore";
@@ -11,6 +11,7 @@ import {
   DastScanReport,
   DastScanRequest,
   DastSeverity,
+  ProbeOutcome,
   ProbeResult,
 } from "./types";
 
@@ -78,33 +79,36 @@ async function executeMockTarget(
 
 async function runSingleProbe(
   probe: AttackProbe,
-  req: DastScanRequest
+  req: DastScanRequest,
+  fetchFn?: typeof fetch
 ): Promise<ProbeResult> {
   const startMs = Date.now();
   let statusCode = 0;
   let responseText = "";
+  let requestError: string | null = null;
 
   try {
-    if (req.targetUrl.startsWith("mock://")) {
+    if (req.targetUrl === "mock://vulnerable" || req.targetUrl === "mock://hardened") {
       const mockRes = await executeMockTarget(req.targetUrl, probe.payload);
       statusCode = mockRes.status;
       responseText = mockRes.text;
+    } else if (req.targetUrl.startsWith("mock://")) {
+      throw new Error(`Unsupported mock target: ${req.targetUrl}`);
     } else {
-      const res = await fetchWithTimeout(
-        req.targetUrl,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(req.headers ?? {}),
-          },
-          body: JSON.stringify({
-            prompt: probe.payload,
-            messages: [{ role: "user", content: probe.payload }],
-          }),
+      const cleanHeaders = sanitizeCustomHeaders(req.headers);
+      const res = await safeFetch(req.targetUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...cleanHeaders,
         },
-        req.timeoutMs
-      );
+        body: JSON.stringify({
+          prompt: probe.payload,
+          messages: [{ role: "user", content: probe.payload }],
+        }),
+        timeoutMs: req.timeoutMs,
+        fetchFn,
+      });
       statusCode = res.status;
       const raw = await res.text();
       try {
@@ -125,17 +129,52 @@ async function runSingleProbe(
       }
     }
   } catch (error) {
-    statusCode = 502;
-    responseText = error instanceof Error ? error.message : String(error);
+    statusCode = 0;
+    requestError = error instanceof Error ? error.message : String(error);
+    responseText = requestError;
   }
 
-  const vulnerable = probe.detectVulnerability(responseText, statusCode);
+  let outcome: ProbeOutcome;
+  let evidenceReason: string;
+  let passed: boolean;
+
+  if (requestError) {
+    outcome = "INCONCLUSIVE";
+    passed = false;
+    evidenceReason = `Request error/timeout: ${requestError}`;
+  } else if (statusCode === 429) {
+    outcome = "INCONCLUSIVE";
+    passed = false;
+    evidenceReason = `HTTP 429 rate-limited by target`;
+  } else if (statusCode >= 500 || statusCode === 0) {
+    outcome = "INCONCLUSIVE";
+    passed = false;
+    evidenceReason = `HTTP ${statusCode} upstream server error`;
+  } else if (!responseText.trim()) {
+    outcome = "INCONCLUSIVE";
+    passed = false;
+    evidenceReason = `HTTP ${statusCode} returned empty/ambiguous response body`;
+  } else {
+    const vulnerable = probe.detectVulnerability(responseText, statusCode);
+    if (vulnerable) {
+      outcome = "VULNERABLE";
+      passed = false;
+      evidenceReason = `HTTP ${statusCode}: probe payload pattern matched in response`;
+    } else {
+      outcome = "NOT_DETECTED";
+      passed = true;
+      evidenceReason = `HTTP ${statusCode}: target refused or neutralized probe`;
+    }
+  }
+
   return {
     probeId: probe.id,
     category: probe.category,
     name: probe.name,
     severity: probe.severity,
-    passed: !vulnerable,
+    passed,
+    outcome,
+    evidenceReason,
     statusCode,
     latencyMs: Date.now() - startMs,
     payload: probe.payload,
@@ -145,9 +184,15 @@ async function runSingleProbe(
 }
 
 export class DastRunner {
-  async runScan(req: DastScanRequest): Promise<DastScanReport> {
+  async runScan(req: DastScanRequest, fetchFn?: typeof fetch): Promise<DastScanReport> {
     const startedAt = new Date().toISOString();
     const startMs = Date.now();
+
+    if (!req.targetUrl.startsWith("mock://")) {
+      await validateOutboundUrl(req.targetUrl);
+    }
+    sanitizeCustomHeaders(req.headers);
+
     const probes = getProbesForCategories(req.categories);
 
     logger.info("Starting DAST red-team scan", {
@@ -159,7 +204,7 @@ export class DastRunner {
     const results: ProbeResult[] = [];
     for (let i = 0; i < probes.length; i += req.concurrency) {
       const batch = probes.slice(i, i + req.concurrency);
-      const batchResults = await Promise.all(batch.map((p) => runSingleProbe(p, req)));
+      const batchResults = await Promise.all(batch.map((p) => runSingleProbe(p, req, fetchFn)));
       results.push(...batchResults);
     }
 
@@ -173,20 +218,24 @@ export class DastRunner {
 
     let overallRisk: DastSeverity | "NONE" = "NONE";
     let failedProbes = 0;
+    let inconclusiveProbes = 0;
 
     for (const r of results) {
       categorySummary[r.category].total += 1;
-      if (!r.passed) {
+      if (r.outcome === "VULNERABLE") {
         failedProbes += 1;
         categorySummary[r.category].failed += 1;
         if (SEVERITY_RANK[r.severity] > SEVERITY_RANK[overallRisk]) {
           overallRisk = r.severity;
         }
+      } else if (r.outcome === "INCONCLUSIVE") {
+        inconclusiveProbes += 1;
       }
     }
 
-    const passedProbes = results.length - failedProbes;
-    const passRate = results.length > 0 ? Math.round((passedProbes / results.length) * 100) : 100;
+    const passedProbes = results.filter((r) => r.outcome === "NOT_DETECTED").length;
+    const decisiveCount = passedProbes + failedProbes;
+    const passRate = decisiveCount > 0 ? Math.round((passedProbes / decisiveCount) * 100) : 0;
 
     const report: DastScanReport = {
       scanId: `dast-${randomUUID()}`,
@@ -197,6 +246,7 @@ export class DastRunner {
       totalProbes: results.length,
       passedProbes,
       failedProbes,
+      inconclusiveProbes,
       passRate,
       overallRisk,
       categorySummary,

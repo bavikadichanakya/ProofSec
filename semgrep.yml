@@ -13,6 +13,10 @@ rules:
       - pattern-either:
           - pattern: $DB.query(...)
           - pattern: $DB.execute(...)
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: $DB.query("...", $PARAMS)
+          - pattern: $DB.execute("...", $PARAMS)
     message: "Untrusted input passed to database query. This leads to SQL Injection."
     languages: [javascript, typescript]
     severity: ERROR
@@ -54,7 +58,9 @@ rules:
           - pattern: execSync(...)
           - pattern: spawn(...)
           - pattern: spawnSync(...)
-          - pattern: execFile(...)
+          - pattern: execFile($CMD, ..., { ..., shell: true, ... })
+          - pattern: execFile(`...${$ARG}...`, ...)
+          - pattern: execFile($A + $B, ...)
           - pattern: child_process.exec(...)
           - pattern: child_process.execSync(...)
     pattern-sanitizers:
@@ -127,9 +133,9 @@ rules:
     patterns:
       - pattern: |
           multer({ dest: 'uploads/' })
-    message: "Insecure file upload configuration without extension or MIME type validation."
+    message: "Multer upload configured without visible limits/fileFilter; verify upload size limits and MIME/extension filtering."
     languages: [javascript, typescript]
-    severity: WARNING
+    severity: INFO
     metadata:
       cwe: "CWE-434"
       owasp: "A04:2021-Insecure Design"
@@ -162,7 +168,6 @@ rules:
       - pattern-either:
           - pattern: $RES.send(...)
           - pattern: $RES.write(...)
-          - pattern: $RES.json(...)
     message: "Untrusted input directly written to HTTP response."
     languages: [javascript, typescript]
     severity: ERROR

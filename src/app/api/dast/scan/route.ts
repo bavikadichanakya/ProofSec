@@ -3,6 +3,7 @@ import { requireApiOrSessionAuth } from "@/lib/auth/server";
 import { dastRunner } from "@/lib/dast/dastRunner";
 import { dastStore } from "@/lib/dast/dastStore";
 import { DastScanRequestSchema } from "@/lib/dast/types";
+import { validateOutboundUrl } from "@/lib/security/net/ssrfGuard";
 import { logger } from "@/lib/logger";
 
 export async function GET(req: Request) {
@@ -25,6 +26,17 @@ export async function POST(req: Request) {
         { error: "Validation Error", details: parsed.error.issues },
         { status: 400 }
       );
+    }
+
+    if (!parsed.data.targetUrl.startsWith("mock://")) {
+      try {
+        await validateOutboundUrl(parsed.data.targetUrl);
+      } catch (ssrfErr) {
+        return NextResponse.json(
+          { error: ssrfErr instanceof Error ? ssrfErr.message : "Blocked target URL" },
+          { status: 400 }
+        );
+      }
     }
 
     const report = await dastRunner.runScan(parsed.data);

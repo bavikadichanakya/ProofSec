@@ -25,6 +25,9 @@ const securityHeaders = [
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=()',
   },
+  // Security note: 'unsafe-inline' and 'unsafe-eval' are currently retained because
+  // Next.js hydration scripts and Monaco Editor's AMD/worker loader (cdn.jsdelivr.net)
+  // require them. Flagged for a future nonce-based CSP + self-hosted Monaco refactor.
   {
     key: 'Content-Security-Policy',
     value: [

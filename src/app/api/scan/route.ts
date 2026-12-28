@@ -7,6 +7,7 @@ import { WorkspaceManager } from "../../../lib/security/orchestrator/WorkspaceMa
 import { PipelineFactory } from "../../../lib/security/orchestrator/PipelineFactory";
 import { MetricsAggregator } from "../../../lib/security/telemetry/MetricsAggregator";
 import { checkRateLimitWithResult } from "../../../lib/security/rateLimit";
+import { getTrustedClientIp } from "../../../lib/security/net/clientIp";
 import { getEnv } from "../../../lib/env";
 import { logger } from "../../../lib/logger";
 
@@ -33,7 +34,7 @@ const ScanRequestSchema = z
   });
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for") || "unknown";
+  const ip = getTrustedClientIp(req);
   const rateLimit = await checkRateLimitWithResult({
     key: ip,
     action: "api_scan",

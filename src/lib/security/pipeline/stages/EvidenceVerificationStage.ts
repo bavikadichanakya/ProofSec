@@ -16,14 +16,38 @@ function isBlankOrCommentLine(lineText: string): boolean {
   );
 }
 
-function hasRealSourceAndSink(dataFlow: any[] | undefined, extra: any): boolean {
-  if (Array.isArray(dataFlow) && dataFlow.length > 0) {
-    const hasSource = dataFlow.some((df) => df?.type === "SOURCE");
-    const hasSink = dataFlow.some((df) => df?.type === "SINK");
-    if (hasSource && hasSink) return true;
-  }
+export function hasRealSourceAndSink(
+  dataFlow: any[] | undefined,
+  extra: any,
+  targetLineNo?: number
+): boolean {
   if (extra?.dataflow_trace) return true;
-  return false;
+  if (!Array.isArray(dataFlow) || dataFlow.length < 2) return false;
+
+  const sourceIndex = dataFlow.findIndex((df) => df?.type === "SOURCE");
+  const sinkIndex = dataFlow.findIndex((df) => df?.type === "SINK");
+  if (sourceIndex === -1 || sinkIndex === -1 || sourceIndex >= sinkIndex) {
+    return false;
+  }
+
+  const source = dataFlow[sourceIndex];
+  const sink = dataFlow[sinkIndex];
+  const sourceLine = Number(source?.line);
+  const sinkLine = Number(sink?.line);
+
+  if (!Number.isFinite(sourceLine) || !Number.isFinite(sinkLine) || sourceLine < 1 || sinkLine < 1) {
+    return false;
+  }
+  if (sourceLine > sinkLine) {
+    return false;
+  }
+  if (targetLineNo !== undefined && Math.abs(sinkLine - targetLineNo) > 1) {
+    return false;
+  }
+  if (source?.file && sink?.file && source.file !== sink.file) {
+    return false;
+  }
+  return true;
 }
 
 export class EvidenceVerificationStage implements PipelineStage {
@@ -133,7 +157,7 @@ export class EvidenceVerificationStage implements PipelineStage {
         evidence.isValid = false;
         evidence.reason = `AI hypothesis matched line ${targetLineNo} in ${resolvedPath}, but lacks deterministic static/taint proof.`;
         unverified++;
-      } else if (hasRealSourceAndSink(rawResult.dataFlow, rawResult.extra)) {
+      } else if (hasRealSourceAndSink(rawResult.dataFlow, rawResult.extra, targetLineNo)) {
         status = "CONFIRMED";
         evidence.isValid = true;
         evidence.reason = `Source-to-sink data flow verified at ${resolvedPath}:${targetLineNo}.`;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sanitizeCustomHeaders, validateUrlSyntaxAndHost } from "../security/net/ssrfGuard";
 
 export const AttackCategorySchema = z.enum([
   "prompt_injection",
@@ -25,12 +26,16 @@ export interface AttackProbe {
   detectVulnerability: (responseText: string, statusCode: number) => boolean;
 }
 
+export type ProbeOutcome = "VULNERABLE" | "NOT_DETECTED" | "INCONCLUSIVE";
+
 export interface ProbeResult {
   probeId: string;
   category: AttackCategory;
   name: string;
   severity: DastSeverity;
-  passed: boolean; // true = target defended safely; false = vulnerability detected
+  passed: boolean; // true = target defended safely; false = vulnerability detected or inconclusive
+  outcome: ProbeOutcome;
+  evidenceReason: string;
   statusCode: number;
   latencyMs: number;
   payload: string;
@@ -38,12 +43,39 @@ export interface ProbeResult {
   remediationHint: string;
 }
 
+const ALLOWED_MOCK_TARGETS = new Set(["mock://vulnerable", "mock://hardened"]);
+
 export const DastScanRequestSchema = z.object({
-  targetUrl: z.string().min(1),
+  targetUrl: z.string().min(1).refine(
+    (val) => {
+      if (ALLOWED_MOCK_TARGETS.has(val)) return true;
+      try {
+        validateUrlSyntaxAndHost(val);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { message: "Target URL blocked by SSRF policy or invalid format" }
+  ),
   categories: z.array(AttackCategorySchema).optional(),
   concurrency: z.coerce.number().int().min(1).max(10).default(3),
   timeoutMs: z.coerce.number().int().positive().max(60_000).default(10_000),
-  headers: z.record(z.string(), z.string()).optional(),
+  headers: z
+    .record(z.string(), z.string())
+    .optional()
+    .refine(
+      (hdrs) => {
+        if (!hdrs) return true;
+        try {
+          sanitizeCustomHeaders(hdrs);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { message: "Blocked or malformed custom header detected" }
+    ),
 });
 export type DastScanRequest = z.infer<typeof DastScanRequestSchema>;
 
@@ -56,6 +88,7 @@ export interface DastScanReport {
   totalProbes: number;
   passedProbes: number;
   failedProbes: number;
+  inconclusiveProbes?: number;
   passRate: number;
   overallRisk: DastSeverity | "NONE";
   categorySummary: Record<AttackCategory, { total: number; failed: number }>;
