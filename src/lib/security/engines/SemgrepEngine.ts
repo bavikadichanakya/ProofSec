@@ -38,21 +38,19 @@ export async function resolveSemgrepConfig(): Promise<string | null> {
   return null;
 }
 
-function buildSemgrepArgs(targetPath: string, configs: string[]): string[] {
-  const args = ["scan"];
-  for (const cfg of configs) {
-    args.push("--config", cfg);
-  }
-  args.push(
+function buildSemgrepArgs(targetPath: string, config: string): string[] {
+  return [
+    "scan",
+    "--config",
+    config,
     "--json",
     "--metrics=off",
     "--timeout",
     "120",
     "--max-memory",
     "768",
-    targetPath
-  );
-  return args;
+    targetPath,
+  ];
 }
 
 async function runSemgrepOnce(semgrepBin: string, args: string[]): Promise<SemgrepRunAttempt> {
@@ -65,8 +63,8 @@ async function runSemgrepOnce(semgrepBin: string, args: string[]): Promise<Semgr
     if (stdout && stdout.trim()) {
       try {
         parsed = JSON.parse(stdout);
-      } catch {
-        parsed = null;
+      } catch (parseErr) {
+        console.error("[SemgrepEngine] Failed to parse stdout JSON on exit 0:", parseErr);
       }
     }
     return { args, stdout: stdout || "", stderr: stderr || "", exitCode: 0, parsed };
@@ -78,8 +76,8 @@ async function runSemgrepOnce(semgrepBin: string, args: string[]): Promise<Semgr
     if (stdout.trim()) {
       try {
         parsed = JSON.parse(stdout);
-      } catch {
-        parsed = null;
+      } catch (parseErr) {
+        console.error("[SemgrepEngine] Failed to parse stdout JSON on non-zero exit:", parseErr);
       }
     }
     return {
@@ -93,6 +91,29 @@ async function runSemgrepOnce(semgrepBin: string, args: string[]): Promise<Semgr
   }
 }
 
+function mapSemgrepResults(results: any[]): RawEngineResult[] {
+  const mapped: RawEngineResult[] = [];
+  for (const r of results) {
+    mapped.push({
+      engine: "Semgrep",
+      ruleId: r.check_id || r.rule_id || "unknown",
+      file: r.path,
+      line: r.start?.line || 0,
+      endLine: r.end?.line || r.start?.line || 0,
+      message: r.extra?.message || r.extra?.lines || "",
+      severity: r.extra?.severity || "INFO",
+      snippet: r.extra?.lines || "",
+      cwe: normalizeCweId(r.extra?.metadata?.cwe) || "",
+      owasp: Array.isArray(r.extra?.metadata?.owasp)
+        ? r.extra.metadata.owasp[0]
+        : r.extra?.metadata?.owasp || "",
+      extra: r.extra,
+      source: "STATIC",
+    });
+  }
+  return mapped;
+}
+
 export class SemgrepEngine implements SecurityEnginePlugin {
   async initialize(): Promise<void> {}
 
@@ -102,110 +123,118 @@ export class SemgrepEngine implements SecurityEnginePlugin {
     }
 
     const semgrepBin = getEnv().SEMGREP_BIN_PATH;
-    const targetFileCount = context.files.length;
+    const targetDir = context.repositoryPath;
+    const fileCount = context.files.length;
 
     try {
       await execFileAsync(semgrepBin, ["--version"], { timeout: 15_000 });
     } catch (error: unknown) {
       const err = error as { message?: string; code?: number | string };
       const msg = `Semgrep binary unavailable (${semgrepBin}): ${err.message || err.code || "not found"}`;
-      logger.error(msg, error, { semgrepBin, targetFileCount });
+      console.error(`[SemgrepEngine] ${msg} (targetDir=${targetDir}, fileCount=${fileCount})`);
+      logger.error(msg, error, { semgrepBin, targetDir, fileCount });
       throw new Error(msg);
     }
 
     const semgrepConfigPath = await resolveSemgrepConfig();
-    if (!semgrepConfigPath) {
-      logger.warn("Local semgrep.yml not found; relying on --config auto", { cwd: process.cwd() });
+    const collectedFindings: RawEngineResult[] = [];
+    const seenKeys = new Set<string>();
+
+    const appendUnique = (items: RawEngineResult[]) => {
+      for (const item of items) {
+        const key = `${item.ruleId}:${item.file}:${item.line}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          collectedFindings.push(item);
+        }
+      }
+    };
+
+    // 1. Run local semgrep.yml FIRST (fast, offline, deterministic)
+    if (semgrepConfigPath) {
+      const localArgs = buildSemgrepArgs(targetDir, semgrepConfigPath);
+      console.log(`[SemgrepEngine] Running local config: ${semgrepBin} ${localArgs.join(" ")} (fileCount=${fileCount})`);
+      const localAttempt = await runSemgrepOnce(semgrepBin, localArgs);
+
+      console.log(
+        `[SemgrepEngine] Local scan finished: exitCode=${localAttempt.exitCode}, results=${localAttempt.parsed?.results?.length ?? 0}, targetDir=${targetDir}, fileCount=${fileCount}`
+      );
+      if (localAttempt.stderr.trim()) {
+        console.log(`[SemgrepEngine] Local stderr preview: ${localAttempt.stderr.trim().slice(0, 400)}`);
+      }
+
+      if (!localAttempt.parsed) {
+        const msg =
+          `Semgrep local scan failed without valid JSON ` +
+          `(exitCode=${localAttempt.exitCode}, targetDir=${targetDir}, fileCount=${fileCount}, ` +
+          `stderr=${localAttempt.stderr.trim().slice(0, 400) || localAttempt.errorMessage || "empty"})`;
+        console.error(`[SemgrepEngine] ${msg}`);
+        logger.error(msg);
+        throw new Error(msg);
+      }
+
+      if (Array.isArray(localAttempt.parsed.errors) && localAttempt.parsed.errors.length > 0) {
+        const errPreview = JSON.stringify(localAttempt.parsed.errors[0]).slice(0, 300);
+        console.warn(`[SemgrepEngine] Local scan warnings (${localAttempt.parsed.errors.length}): ${errPreview}`);
+        context.errors.push({
+          stage: "StaticAnalysisStage",
+          severity: "WARNING",
+          message: `Semgrep local scan reported ${localAttempt.parsed.errors.length} warning(s): ${errPreview}`,
+        });
+      }
+
+      appendUnique(mapSemgrepResults(localAttempt.parsed.results || []));
     } else {
-      logger.info("Resolved local Semgrep config", { semgrepConfigPath, targetFileCount });
+      console.warn(`[SemgrepEngine] Local semgrep.yml not found in cwd=${process.cwd()}; will attempt --config auto only.`);
     }
 
-    const primaryConfigs = semgrepConfigPath ? [semgrepConfigPath, "auto"] : ["auto"];
-    const primaryArgs = buildSemgrepArgs(context.repositoryPath, primaryConfigs);
-    logger.info("Running Semgrep scan", { semgrepBin, args: primaryArgs, targetFileCount });
+    // 2. Optionally run `--config auto` in an isolated try/catch so registry/network/OOM failures
+    //    never discard findings from local semgrep.yml.
+    try {
+      const autoArgs = buildSemgrepArgs(targetDir, "auto");
+      console.log(`[SemgrepEngine] Running optional registry scan (--config auto) on targetDir=${targetDir}`);
+      const autoAttempt = await runSemgrepOnce(semgrepBin, autoArgs);
 
-    let attempt = await runSemgrepOnce(semgrepBin, primaryArgs);
-    const primaryHasFatalErrors =
-      attempt.parsed &&
-      Array.isArray(attempt.parsed.errors) &&
-      attempt.parsed.errors.length > 0 &&
-      (!Array.isArray(attempt.parsed.results) || attempt.parsed.results.length === 0);
-
-    // If `--config auto` failed (network timeout, registry unreachable, or fatal error),
-    // automatically fall back to local `semgrep.yml` ONLY.
-    if ((!attempt.parsed || attempt.exitCode !== 0 && !attempt.parsed?.results) || primaryHasFatalErrors) {
-      if (semgrepConfigPath) {
-        const fallbackReason = attempt.stderr.trim() || attempt.errorMessage || "registry/auto config failed";
-        logger.warn("Semgrep --config auto failed; falling back to local semgrep.yml only", {
-          exitCode: attempt.exitCode,
-          semgrepConfigPath,
-          stderrPreview: fallbackReason.slice(0, 400),
+      if (!autoAttempt.parsed || (autoAttempt.exitCode !== 0 && (!autoAttempt.parsed.results || autoAttempt.parsed.results.length === 0))) {
+        const reason = autoAttempt.stderr.trim().slice(0, 400) || autoAttempt.errorMessage || `exitCode=${autoAttempt.exitCode}`;
+        console.warn(
+          `[SemgrepEngine] --config auto failed (exitCode=${autoAttempt.exitCode}, targetDir=${targetDir}, fileCount=${fileCount}); keeping ${collectedFindings.length} local finding(s). Reason: ${reason}`
+        );
+        logger.warn("Semgrep --config auto failed; keeping local findings", {
+          exitCode: autoAttempt.exitCode,
+          localFindings: collectedFindings.length,
+          reason,
         });
         context.errors.push({
           stage: "StaticAnalysisStage",
           severity: "WARNING",
-          message: `Semgrep --config auto failed (exit=${attempt.exitCode}); fell back to local semgrep.yml only. ${fallbackReason.slice(0, 250)}`,
+          message: `Semgrep --config auto failed (exit=${autoAttempt.exitCode}); kept ${collectedFindings.length} local semgrep.yml finding(s). ${reason.slice(0, 200)}`,
         });
 
-        const fallbackArgs = buildSemgrepArgs(context.repositoryPath, [semgrepConfigPath]);
-        attempt = await runSemgrepOnce(semgrepBin, fallbackArgs);
+        if (!semgrepConfigPath) {
+          throw new Error(`Semgrep --config auto failed and no local semgrep.yml was found: ${reason}`);
+        }
+      } else {
+        const autoFindings = mapSemgrepResults(autoAttempt.parsed.results || []);
+        console.log(
+          `[SemgrepEngine] --config auto finished: exitCode=${autoAttempt.exitCode}, results=${autoFindings.length}, totalUnique=${collectedFindings.length + autoFindings.length}`
+        );
+        appendUnique(autoFindings);
       }
-    }
-
-    if (!attempt.parsed) {
-      const stderrPreview = attempt.stderr.trim().slice(0, 500);
-      const diagnosticMsg =
-        `Semgrep failed without valid JSON output ` +
-        `(exitCode=${attempt.exitCode}, files=${targetFileCount}, ` +
-        `semgrepYml=${semgrepConfigPath || "missing"}, args=${JSON.stringify(attempt.args)}, ` +
-        `stderr=${stderrPreview || attempt.errorMessage || "empty"})`;
-      logger.error(diagnosticMsg);
-      throw new Error(diagnosticMsg);
-    }
-
-    if (Array.isArray(attempt.parsed.errors) && attempt.parsed.errors.length > 0) {
-      const firstErr = attempt.parsed.errors[0];
-      const errSummary = typeof firstErr === "string" ? firstErr : firstErr?.message || JSON.stringify(firstErr);
-      logger.warn("Semgrep reported scan errors", {
-        errorCount: attempt.parsed.errors.length,
-        sample: errSummary.slice(0, 300),
-      });
+    } catch (autoErr: unknown) {
+      if (!semgrepConfigPath) {
+        throw autoErr;
+      }
+      const msg = autoErr instanceof Error ? autoErr.message : String(autoErr);
+      console.warn(`[SemgrepEngine] --config auto threw error; keeping ${collectedFindings.length} local finding(s): ${msg}`);
       context.errors.push({
         stage: "StaticAnalysisStage",
         severity: "WARNING",
-        message: `Semgrep reported ${attempt.parsed.errors.length} warning(s): ${errSummary.slice(0, 250)}`,
+        message: `Semgrep --config auto failed (${msg.slice(0, 200)}); kept ${collectedFindings.length} local semgrep.yml finding(s).`,
       });
     }
 
-    const results = attempt.parsed.results || [];
-    logger.info("Parsed Semgrep findings", {
-      count: results.length,
-      exitCode: attempt.exitCode,
-      targetFileCount,
-      semgrepConfigPath: semgrepConfigPath || "auto-only",
-    });
-
-    const findings: RawEngineResult[] = [];
-    for (const r of results) {
-      findings.push({
-        engine: "Semgrep",
-        ruleId: r.check_id || r.rule_id || "unknown",
-        file: r.path,
-        line: r.start?.line || 0,
-        endLine: r.end?.line || r.start?.line || 0,
-        message: r.extra?.message || r.extra?.lines || "",
-        severity: r.extra?.severity || "INFO",
-        snippet: r.extra?.lines || "",
-        cwe: normalizeCweId(r.extra?.metadata?.cwe) || "",
-        owasp: Array.isArray(r.extra?.metadata?.owasp)
-          ? r.extra.metadata.owasp[0]
-          : r.extra?.metadata?.owasp || "",
-        extra: r.extra,
-        source: "STATIC",
-      });
-    }
-
-    return findings;
+    return collectedFindings;
   }
 
   async shutdown(): Promise<void> {}

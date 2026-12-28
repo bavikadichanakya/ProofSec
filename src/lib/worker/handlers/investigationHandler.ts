@@ -90,6 +90,8 @@ export const handleInvestigationJob: JobHandler<InvestigationJobPayload> = async
     logger.info(`Invoking Security Pipeline`);
     const orchestrator = PipelineFactory.createStandardPipeline(telemetry);
     const finalContext = await orchestrator.run(context);
+
+    console.log(`[Worker] Downloaded repo -> ${finalContext.files.length} files extracted to ${finalContext.repositoryPath}`);
     
     await heartbeat();
     await updateInvestigationStage(investigationId, 'DATABASE_PERSISTENCE');
@@ -130,56 +132,76 @@ export const handleInvestigationJob: JobHandler<InvestigationJobPayload> = async
         }
       });
 
+    let savedCount = 0;
     for (const finding of finalContext.canonicalFindings) {
       const cweId = normalizeCweId(finding.metadata.cwe);
+      let persistedCweId: string | null = cweId;
       if (cweId) {
-        await prisma.cWE.upsert({
-          where: { id: cweId },
-          update: {},
-          create: { id: cweId, name: cweId },
-        });
+        try {
+          await prisma.cWE.upsert({
+            where: { id: cweId },
+            update: {},
+            create: { id: cweId, name: cweId },
+          });
+        } catch (cweErr: any) {
+          console.error(`[Worker] prisma.cWE.upsert failed for ${cweId}:`, cweErr?.message || cweErr);
+          logger.error(`prisma.cWE.upsert failed for ${cweId}`, cweErr);
+          persistedCweId = null;
+        }
       }
-      const dbFinding = await prisma.finding.create({
-        data: {
-          title: finding.metadata.title || "Security Finding",
-          description: finding.aiAnalysis.semanticExplanation || "No description provided.",
-          severity: (finding.metadata.severity.toUpperCase() as any) || "MEDIUM",
-          cweId,
-        }
-      });
 
-      const dbOccurrence = await prisma.occurrence.create({
-        data: {
-          findingId: dbFinding.id,
-          scanId: scan.id,
-          commitId,
-          filePath: finding.deterministic.file || "unknown",
-          lineNumber: finding.deterministic.lineNumber || 0,
-        }
-      });
+      try {
+        const dbFinding = await prisma.finding.create({
+          data: {
+            title: finding.metadata.title || "Security Finding",
+            description: finding.aiAnalysis.semanticExplanation || "No description provided.",
+            severity: (finding.metadata.severity.toUpperCase() as any) || "MEDIUM",
+            cweId: persistedCweId,
+          }
+        });
 
-      await prisma.analysis.create({
-        data: {
-          findingId: dbFinding.id,
-          engine: "AI",
-          confidence: (finding.aiAnalysis as any).confidence || 100,
-          rootCause: (finding.aiAnalysis as any).remediation?.rationale || (finding.aiAnalysis as any).engineeringRootCause || "N/A",
-          attackScenario: (finding.aiAnalysis as any).attackScenario || (finding.aiAnalysis as any).attackPath?.[0]?.action || "N/A",
-          impact: (finding.aiAnalysis as any).impact || "N/A",
-          recommendedFix: (finding.aiAnalysis as any).remediation?.secureReplacement || "N/A"
-        }
-      });
+        const dbOccurrence = await prisma.occurrence.create({
+          data: {
+            findingId: dbFinding.id,
+            scanId: scan.id,
+            commitId,
+            filePath: finding.deterministic.file || "unknown",
+            lineNumber: finding.deterministic.lineNumber || 0,
+          }
+        });
 
-      await prisma.evidence.create({
-        data: {
-          occurrenceId: dbOccurrence.id,
-          unsafeCode: finding.deterministic.trace?.[0]?.codeSnippet || finding.aiAnalysis.remediation?.currentCode || "N/A",
-          safeCode: finding.aiAnalysis.remediation?.secureReplacement || "N/A",
-          dataFlowJson: JSON.stringify(finding.deterministic.dataFlow || []),
-          detectionMethod: "HYBRID"
-        }
-      });
+        await prisma.analysis.create({
+          data: {
+            findingId: dbFinding.id,
+            engine: "AI",
+            confidence: (finding.aiAnalysis as any).confidence || 100,
+            rootCause: (finding.aiAnalysis as any).remediation?.rationale || (finding.aiAnalysis as any).engineeringRootCause || "N/A",
+            attackScenario: (finding.aiAnalysis as any).attackScenario || (finding.aiAnalysis as any).attackPath?.[0]?.action || "N/A",
+            impact: (finding.aiAnalysis as any).impact || "N/A",
+            recommendedFix: (finding.aiAnalysis as any).remediation?.secureReplacement || "N/A"
+          }
+        });
+
+        await prisma.evidence.create({
+          data: {
+            occurrenceId: dbOccurrence.id,
+            unsafeCode: finding.deterministic.trace?.[0]?.codeSnippet || finding.aiAnalysis.remediation?.currentCode || "N/A",
+            safeCode: finding.aiAnalysis.remediation?.secureReplacement || "N/A",
+            dataFlowJson: JSON.stringify(finding.deterministic.dataFlow || []),
+            detectionMethod: "HYBRID"
+          }
+        });
+        savedCount += 1;
+      } catch (persistErr: any) {
+        console.error(`[Worker] Failed to persist finding "${finding.metadata.title}":`, persistErr?.message || persistErr);
+        logger.error("Failed to persist finding", persistErr);
+      }
     }
+
+    const verifiedCount = finalContext.verifiedEvidence.filter((e) => e.isValid).length;
+    console.log(
+      `[Worker] Semgrep raw=${finalContext.rawEngineResults.length}, after verification=${verifiedCount}, saved=${savedCount}`
+    );
 
     await prisma.investigation.update({
       where: { id: investigationId },
