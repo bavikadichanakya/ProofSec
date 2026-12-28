@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "fs/promises";
+import os from "os";
+import path from "path";
 import { AnalysisContext } from "../../src/lib/security/context/AnalysisContext";
 import { EvidenceExtractionStage } from "../../src/lib/security/pipeline/stages/EvidenceExtractionStage";
 import { EvidenceVerificationStage } from "../../src/lib/security/pipeline/stages/EvidenceVerificationStage";
@@ -272,4 +275,39 @@ test("FindingNormalizationStage does not blindly turn every Semgrep ERROR into C
 
   assert.equal(ctx.verifiedEvidence[0].rawResult.severity, "MEDIUM");
   assert.equal(ctx.verifiedEvidence[1].rawResult.severity, "HIGH");
+});
+
+test("Semgrep finding with extra.lines='requires login' and real file on disk verifies as LIKELY (not UNVERIFIED)", async () => {
+  const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "proofsec-verify-"));
+  const targetFile = path.join(tmpRoot, "app.min.js");
+  try {
+    await fs.writeFile(
+      targetFile,
+      "function init(){return 1;}\nconst el = document.getElementById('x');\nel.innerHTML = location.hash;\n",
+      "utf8"
+    );
+
+    const ctx = new AnalysisContext(tmpRoot);
+    ctx.rawEngineResults.push({
+      engine: "Semgrep",
+      ruleId: "javascript.browser.security.insecure-document-method",
+      file: targetFile,
+      line: 3,
+      message: "Potential DOM XSS via innerHTML",
+      severity: "WARNING",
+      snippet: "requires login",
+      cwe: "CWE-79",
+      extra: { lines: "requires login" },
+      source: "STATIC",
+    });
+
+    await new EvidenceExtractionStage().execute(ctx);
+    await new EvidenceVerificationStage().execute(ctx);
+
+    assert.equal(ctx.verifiedEvidence.length, 1);
+    assert.equal(ctx.verifiedEvidence[0].verificationStatus, "LIKELY");
+    assert.equal(ctx.verifiedEvidence[0].isValid, true);
+  } finally {
+    await fs.rm(tmpRoot, { recursive: true, force: true });
+  }
 });

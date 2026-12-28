@@ -199,8 +199,10 @@ export const handleInvestigationJob: JobHandler<InvestigationJobPayload> = async
     }
 
     const verifiedCount = finalContext.verifiedEvidence.filter((e) => e.isValid).length;
+    const semgrepRawCount = finalContext.rawEngineResults.filter((r) => r.engine === "Semgrep").length;
+    const aiRawCount = finalContext.rawEngineResults.length - semgrepRawCount;
     console.log(
-      `[Worker] Semgrep raw=${finalContext.rawEngineResults.length}, after verification=${verifiedCount}, saved=${savedCount}`
+      `[Worker] Engine raw=${finalContext.rawEngineResults.length} (semgrep=${semgrepRawCount}, ai=${aiRawCount}), after verification=${verifiedCount}, saved=${savedCount}`
     );
 
     await prisma.investigation.update({

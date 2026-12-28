@@ -65,12 +65,17 @@ export class EvidenceVerificationStage implements PipelineStage {
       const rawResult = evidence.rawResult;
       const isAiOnly = rawResult.source === "AI_DISCOVERED" || rawResult.engine === "Gemini-Fallback";
 
-      const candidatePaths = [
+      const relFromRepo = path.isAbsolute(rawResult.file) && context.repositoryPath
+        ? path.relative(context.repositoryPath, rawResult.file).replace(/\\/g, "/")
+        : rawResult.file.replace(/\\/g, "/");
+
+      const candidatePaths = Array.from(new Set([
         rawResult.file,
+        relFromRepo,
         path.resolve(context.repositoryPath, rawResult.file),
         path.join(context.repositoryPath, rawResult.file),
         path.basename(rawResult.file),
-      ];
+      ]));
 
       let content: string | undefined;
       let resolvedPath: string | undefined;
@@ -136,10 +141,11 @@ export class EvidenceVerificationStage implements PipelineStage {
         .slice(Math.max(0, targetLineNo - 3), Math.min(lines.length, targetLineNo + 2))
         .join("\n");
       const rawSnippet = (rawResult.snippet || "").trim();
+      const isPlaceholderSnippet =
+        !rawSnippet ||
+        /^(requires login|snippet not available)$/i.test(rawSnippet);
       if (
-        rawSnippet &&
-        rawSnippet !== "Snippet not available" &&
-        rawSnippet !== "requires login" &&
+        !isPlaceholderSnippet &&
         !windowText.includes(rawSnippet.split(/\r?\n/)[0].trim())
       ) {
         evidence.isValid = false;
