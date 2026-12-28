@@ -149,9 +149,9 @@ export const RepositoryExplorer: React.FC = () => {
   }
 
   return (
-    <aside className="w-[300px] bg-surface border-r border-border-subtle flex flex-col h-full shrink-0 select-none overflow-hidden transition-all duration-200 z-10">
+    <aside className="w-[224px] min-w-0 bg-surface border-r border-border-subtle flex flex-col h-full shrink-0 select-none overflow-hidden transition-all duration-200 z-10">
       {/* Workspace Pane Header */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border-subtle bg-surface-active/20 shrink-0">
+      <div className="h-9 flex items-center justify-between px-3 border-b border-border-subtle bg-surface-active/20 shrink-0">
         <div className="flex items-center gap-2 truncate">
           <Layers className="w-4 h-4 text-[var(--accent-info)] shrink-0" />
           <span className="text-xs font-heading font-bold uppercase tracking-wider text-foreground truncate">
@@ -168,7 +168,7 @@ export const RepositoryExplorer: React.FC = () => {
       </div>
 
       {/* Lightweight Search & Filter Toolbar */}
-      <div className="p-2 border-b border-border-subtle flex items-center gap-1.5 bg-surface/50 shrink-0">
+      <div className="p-1.5 border-b border-border-subtle flex items-center gap-1 bg-surface/50 shrink-0">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/80" />
           <input

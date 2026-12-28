@@ -248,23 +248,18 @@ const MemoizedMonacoView = memo(({
           readOnly: true,
           glyphMargin: true,
           lineNumbers: "on",
-          minimap: { 
-            enabled: true, 
-            side: "right", 
-            scale: 1, 
-            renderCharacters: false,
-            maxColumn: 32 
-          },
+          lineNumbersMinChars: 3,
+          minimap: { enabled: false },
           scrollBeyondLastLine: false,
-          fontSize: 13.5,
-          lineHeight: 22,
+          fontSize: 13,
+          lineHeight: 20,
           fontFamily: "var(--font-mono), Consolas, 'Courier New', monospace",
-          padding: { top: 16, bottom: 16 },
+          padding: { top: 10, bottom: 10 },
           smoothScrolling: true,
           cursorBlinking: "smooth",
           overviewRulerBorder: false,
           renderLineHighlight: "all",
-          wordWrap: "on",
+          wordWrap: "off",
           folding: true,
           selectOnLineNumbers: true,
         }}
@@ -326,39 +321,39 @@ export const WorkspaceEditor: React.FC = () => {
   }, [selectedFile]);
 
   return (
-    <main className="flex-1 flex flex-col h-full overflow-hidden bg-background relative border-r border-border-subtle select-none min-w-[360px]">
+    <main className="flex-1 min-w-0 min-h-0 flex flex-col h-full overflow-hidden bg-background relative border-r border-border-subtle select-none">
       {/* Top Center Tabs */}
-      <div className="flex items-center justify-between bg-surface border-b border-border-subtle px-3 pt-1.5 gap-2 shrink-0 z-10 overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-1">
+      <div className="h-9 flex items-center justify-between bg-surface border-b border-border-subtle px-2.5 gap-2 shrink-0 z-10 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center gap-1 min-w-0 h-full pt-1">
           <button
             onClick={() => setActiveTab("code")}
-            className={`flex items-center gap-2 py-2 px-4 rounded-t-lg font-sans text-xs font-semibold tracking-tight transition-all border-t border-x ${
+            className={`flex items-center gap-1.5 h-full px-3 rounded-t-md font-sans text-xs font-semibold tracking-tight transition-all border-t border-x whitespace-nowrap ${
               activeTab === "code"
-                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs text-[13px]"
+                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs"
                 : "bg-surface-hover/50 text-muted-foreground border-transparent hover:text-foreground hover:bg-surface-hover"
             }`}
           >
-            <Code2 className={`w-4 h-4 ${activeTab === "code" ? "text-[var(--accent-info)]" : "text-muted-foreground"}`} />
-            <span className="truncate max-w-[220px] font-mono">{selectedFile?.split("/").pop() || "Source Editor"}</span>
+            <Code2 className={`w-3.5 h-3.5 shrink-0 ${activeTab === "code" ? "text-[var(--accent-info)]" : "text-muted-foreground"}`} />
+            <span className="truncate max-w-[160px] font-mono">{selectedFile?.split("/").pop() || "Source Editor"}</span>
           </button>
 
           <button
             onClick={() => setActiveTab("risk-map")}
-            className={`flex items-center gap-2 py-2 px-4 rounded-t-lg font-sans text-xs font-semibold tracking-tight transition-all border-t border-x ${
+            className={`flex items-center gap-1.5 h-full px-3 rounded-t-md font-sans text-xs font-semibold tracking-tight transition-all border-t border-x whitespace-nowrap shrink-0 ${
               activeTab === "risk-map"
-                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs text-[13px]"
+                ? "bg-background text-foreground border-border border-b-transparent -mb-px shadow-2xs"
                 : "bg-surface-hover/50 text-muted-foreground border-transparent hover:text-foreground hover:bg-surface-hover"
             }`}
           >
-            <Network className={`w-4 h-4 ${activeTab === "risk-map" ? "text-amber-400" : "text-muted-foreground"}`} />
-            <span>Repository Risk Map</span>
+            <Network className={`w-3.5 h-3.5 shrink-0 ${activeTab === "risk-map" ? "text-amber-400" : "text-muted-foreground"}`} />
+            <span>Risk Map</span>
           </button>
         </div>
 
         {/* Live Context Telemetry Indicator */}
         {selectedFinding && activeTab === "code" && (
-          <div className="hidden xl:flex items-center gap-1.5 text-[11px] font-mono bg-red-500/10 text-red-400 px-2.5 py-0.5 rounded-full border border-red-500/20 mr-1 animate-pulse">
-            <Zap className="w-3 h-3" />
+          <div className="hidden md:flex items-center gap-1 text-[10px] font-mono bg-red-500/10 text-red-400 px-2 py-0.5 rounded-full border border-red-500/20 whitespace-nowrap shrink-0">
+            <Zap className="w-3 h-3 shrink-0" />
             <span>Context Locked: L{selectedFinding.deterministic?.lineNumber || selectedFinding.lineNumber || 1}</span>
           </div>
         )}
@@ -366,7 +361,7 @@ export const WorkspaceEditor: React.FC = () => {
 
       {/* BREADCRUMBS BAR (Synchronized with active Repository, Branch, and File context) */}
       {activeTab === "code" && selectedFile && (
-        <div className="h-8 bg-surface-active/30 border-b border-border-subtle px-3 flex items-center gap-1.5 text-xs font-mono text-muted-foreground shrink-0 overflow-x-auto scrollbar-none">
+        <div className="h-[26px] bg-surface-active/30 border-b border-border-subtle px-3 flex items-center gap-1 text-[11px] font-mono text-muted-foreground shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap">
           <div className="flex items-center gap-1.5 text-foreground/80 hover:text-foreground cursor-pointer transition-colors shrink-0">
             <Layers className="w-3.5 h-3.5 text-[var(--accent-info)]" />
             <span className="font-sans font-semibold">{selectedRepository?.name || "Repository"}</span>

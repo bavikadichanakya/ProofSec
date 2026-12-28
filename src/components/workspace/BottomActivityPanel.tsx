@@ -154,20 +154,47 @@ export const BottomActivityPanel: React.FC = () => {
     );
   }
 
+  const [panelHeight, setPanelHeight] = useState<number>(208);
+
+  const handleResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = panelHeight;
+    const onMove = (moveEvent: MouseEvent) => {
+      const next = Math.max(130, Math.min(460, startHeight + (startY - moveEvent.clientY)));
+      setPanelHeight(next);
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
   return (
-    <footer className="h-64 bg-surface border-t border-border flex flex-col shrink-0 select-none overflow-hidden z-20 shadow-xl transition-all">
+    <footer
+      style={{ height: panelHeight }}
+      className="bg-surface border-t border-border flex flex-col shrink-0 select-none overflow-hidden z-20 shadow-xl"
+    >
+      {/* Draggable Resize Handle */}
+      <div
+        onMouseDown={handleResizeStart}
+        className="h-1 w-full cursor-ns-resize hover:bg-[var(--accent-info)]/50 transition-colors shrink-0"
+        title="Drag to resize bottom panel"
+      />
       {/* Panel Navigation Tabs */}
-      <div className="h-9 bg-background border-b border-border-subtle px-3 flex items-center justify-between shrink-0 overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-1">
+      <div className="h-9 bg-background border-b border-border-subtle px-2.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center gap-1 whitespace-nowrap">
           <button
             onClick={() => setActiveTab("problems")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 whitespace-nowrap ${
               activeTab === "problems"
                 ? "bg-surface text-foreground border-b-[var(--accent-info)] shadow-2xs"
                 : "text-muted-foreground border-b-transparent hover:text-foreground hover:bg-surface-hover/50"
             }`}
           >
-            <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent-critical)]" />
+            <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent-critical)] shrink-0" />
             <span>Problems</span>
             <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-mono h-4 bg-background">
               {filteredIssues.length}
@@ -176,26 +203,26 @@ export const BottomActivityPanel: React.FC = () => {
 
           <button
             onClick={() => setActiveTab("timeline")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 whitespace-nowrap ${
               activeTab === "timeline"
                 ? "bg-surface text-foreground border-b-[var(--accent-info)] shadow-2xs"
                 : "text-muted-foreground border-b-transparent hover:text-foreground hover:bg-surface-hover/50"
             }`}
           >
-            <Activity className="w-3.5 h-3.5 text-blue-400" />
+            <Activity className="w-3.5 h-3.5 text-blue-400 shrink-0" />
             <span>Timeline</span>
           </button>
 
           <button
             onClick={() => setActiveTab("pipeline")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 whitespace-nowrap ${
               activeTab === "pipeline"
                 ? "bg-surface text-foreground border-b-[var(--accent-info)] shadow-2xs"
                 : "text-muted-foreground border-b-transparent hover:text-foreground hover:bg-surface-hover/50"
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Pipeline Diagnostics</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>Diagnostics</span>
             <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-mono h-4 bg-background text-emerald-400 border-emerald-500/30">
               {standardizedStages.length}
             </Badge>
@@ -203,26 +230,26 @@ export const BottomActivityPanel: React.FC = () => {
 
           <button
             onClick={() => setActiveTab("git")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 whitespace-nowrap ${
               activeTab === "git"
                 ? "bg-surface text-foreground border-b-[var(--accent-info)] shadow-2xs"
                 : "text-muted-foreground border-b-transparent hover:text-foreground hover:bg-surface-hover/50"
             }`}
           >
-            <GitCommit className="w-3.5 h-3.5 text-purple-400" />
-            <span>Git Activity</span>
+            <GitCommit className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+            <span>Git</span>
           </button>
 
           <button
             onClick={() => setActiveTab("console")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-md font-sans text-xs font-semibold transition-all border-b-2 whitespace-nowrap ${
               activeTab === "console"
                 ? "bg-surface text-foreground border-b-[var(--accent-info)] shadow-2xs"
                 : "text-muted-foreground border-b-transparent hover:text-foreground hover:bg-surface-hover/50"
             }`}
           >
-            <Terminal className="w-3.5 h-3.5 text-amber-400" />
-            <span>Console & Execution Logs</span>
+            <Terminal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Logs</span>
           </button>
         </div>
 
@@ -317,8 +344,8 @@ export const BottomActivityPanel: React.FC = () => {
                             : "hover:bg-surface-hover/80 text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        <td className="py-2.5 px-3.5">
-                          <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold inline-block ${
+                        <td className="py-1.5 px-3">
+                          <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold inline-block ${
                             sev === "CRITICAL" ? "bg-red-500/20 text-red-400 border border-red-500/30" :
                             sev === "HIGH" ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" :
                             "bg-blue-500/20 text-blue-400 border border-blue-500/30"
@@ -326,18 +353,18 @@ export const BottomActivityPanel: React.FC = () => {
                             {sev}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 font-medium tracking-tight text-foreground group-hover:text-[var(--accent-info)] transition-colors max-w-[360px]">
+                        <td className="py-1.5 px-3 font-medium tracking-tight text-foreground group-hover:text-[var(--accent-info)] transition-colors max-w-[360px]">
                           <span className="line-clamp-1" title={title}>{shortTitle}</span>
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground flex items-center gap-1.5">
+                        <td className="py-1.5 px-3 font-mono text-xs text-muted-foreground flex items-center gap-1.5">
                           <FileCode className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                           <span className="truncate max-w-[180px]" title={file}>{file.split("/").pop()}</span>
                           <span className="text-[11px] text-amber-400 font-bold">:L{line}</span>
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-xs">
+                        <td className="py-1.5 px-3 font-mono text-xs">
                           <span className="text-muted-foreground">{cwe}</span>
                         </td>
-                        <td className="py-2.5 px-3 text-right">
+                        <td className="py-1.5 px-3 text-right">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
                             isSelected ? "bg-[var(--accent-info)] text-background" : "bg-surface text-muted-foreground group-hover:text-foreground group-hover:bg-surface-active"
                           }`}>

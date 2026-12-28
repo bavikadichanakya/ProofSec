@@ -190,31 +190,31 @@ export const AISecurityCopilot: React.FC = () => {
   const cwe = selectedFinding ? (selectedFinding.metadata?.cwe || selectedFinding.finding?.cweId || "N/A") : "N/A";
 
   const promptSuggestions = [
-    { label: "Explain this vulnerability", prompt: "Explain this vulnerability in deep technical detail." },
-    { label: "Generate a secure fix", prompt: "Generate a secure fix for this code." },
-    { label: "Show exploit path", prompt: "Show the exploit reachability attack path." },
-    { label: "Compare with previous commit", prompt: "Compare this vulnerability with previous commit history." },
-    { label: "Generate tests", prompt: "Generate regression unit tests for this finding." }
+    { label: "Explain", prompt: "Explain this vulnerability in deep technical detail." },
+    { label: "Fix", prompt: "Generate a secure fix for this code." },
+    { label: "Exploit path", prompt: "Show the exploit reachability attack path." },
+    { label: "Diff", prompt: "Compare this vulnerability with previous commit history." },
+    { label: "Tests", prompt: "Generate regression unit tests for this finding." }
   ];
 
   return (
-    <aside className="w-96 bg-surface border-l border-border flex flex-col h-full overflow-hidden shrink-0 select-none z-20 shadow-xl transition-all duration-200">
+    <aside className="w-[300px] min-w-0 bg-surface border-l border-border flex flex-col h-full overflow-hidden overflow-x-hidden shrink-0 select-none z-20 shadow-xl transition-all duration-200">
       {/* SECTION 1: COPILOT HEADER */}
-      <div className="h-10 bg-background border-b border-border-subtle px-3.5 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-[var(--accent-info)]/15 text-[var(--accent-info)] flex items-center justify-center border border-[var(--accent-info)]/20 shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+      <div className="h-9 bg-background border-b border-border-subtle px-3 flex items-center justify-between shrink-0 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="w-5 h-5 rounded-md bg-[var(--accent-info)]/15 text-[var(--accent-info)] flex items-center justify-center border border-[var(--accent-info)]/20 shrink-0">
+            <Sparkles className="w-3 h-3" />
           </div>
-          <span className="font-heading font-semibold text-xs tracking-tight text-foreground">
-            AI Security Copilot
+          <span className="font-heading font-semibold text-xs tracking-tight text-foreground truncate">
+            AI Copilot
           </span>
-          <Badge variant="outline" className="px-1.5 py-0 text-[9px] font-mono text-[var(--accent-info)] border-[var(--accent-info)]/30">
+          <Badge variant="outline" className="px-1.5 py-0 text-[9px] font-mono text-[var(--accent-info)] border-[var(--accent-info)]/30 whitespace-nowrap shrink-0">
             ProofSec AI
           </Badge>
         </div>
         <button
           onClick={() => setIsRightPanelOpen(false)}
-          className="text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-surface-hover transition-colors"
+          className="text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-surface-hover transition-colors shrink-0"
           title="Collapse AI Copilot panel"
         >
           <ChevronRight className="w-4 h-4" />
@@ -239,84 +239,84 @@ export const AISecurityCopilot: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden">
           {/* SECTION 2: PRELOADED CONTEXT DIAGNOSTIC SCORECARD */}
-          <div className="p-3 bg-background border-b border-border-subtle shrink-0">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-1.5 overflow-hidden">
-                <Badge variant={sev === "CRITICAL" ? "critical" : "outline"} className="text-[10px] font-mono h-5 shrink-0">
+          <div className="p-2.5 bg-background border-b border-border-subtle shrink-0 min-w-0">
+            <div className="flex items-center justify-between gap-1.5 mb-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <Badge variant={sev === "CRITICAL" ? "critical" : "outline"} className="text-[10px] font-mono h-4 px-1.5 shrink-0">
                   {sev}
                 </Badge>
-                <span className="font-heading font-bold text-xs truncate text-foreground text-left max-w-[200px]" title={title}>
+                <span className="font-heading font-bold text-xs truncate text-foreground text-left min-w-0" title={title}>
                   {title}
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-muted-foreground bg-surface px-1.5 py-0.5 rounded border border-border-subtle shrink-0">
+              <span className="font-mono text-[10px] text-muted-foreground bg-surface px-1.5 py-0.5 rounded border border-border-subtle shrink-0 whitespace-nowrap">
                 {cwe}
               </span>
             </div>
 
             {/* Context Preload Matrix Grid */}
-            <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] mb-2">
-              <div className="p-1.5 rounded bg-surface border border-border-subtle flex items-center gap-1.5 truncate">
+            <div className="grid grid-cols-2 gap-1 font-mono text-[10px] mb-1.5 min-w-0">
+              <div className="p-1 rounded bg-surface border border-border-subtle flex items-center gap-1 min-w-0">
                 <Layers className="w-3 h-3 text-[var(--accent-info)] shrink-0" />
                 <span className="truncate text-foreground font-semibold">{selectedRepository?.name || "Target Repo"}</span>
               </div>
 
-              <div className="p-1.5 rounded bg-surface border border-border-subtle flex items-center gap-1.5 truncate">
+              <div className="p-1 rounded bg-surface border border-border-subtle flex items-center gap-1 min-w-0">
                 <GitBranch className="w-3 h-3 text-purple-400 shrink-0" />
                 <span className="truncate text-foreground font-semibold">{selectedBranch?.name || "main"}</span>
               </div>
 
-              <div className="p-1.5 rounded bg-surface border border-border-subtle flex items-center gap-1.5 truncate">
+              <div className="p-1 rounded bg-surface border border-border-subtle flex items-center gap-1 min-w-0">
                 <GitCommit className="w-3 h-3 text-amber-400 shrink-0" />
-                <span className="truncate text-foreground font-semibold">Commit: {selectedCommit?.sha?.substring(0, 7) || "a8d3e9f"}</span>
+                <span className="truncate text-foreground font-semibold">{selectedCommit?.sha?.substring(0, 7) || "a8d3e9f"}</span>
               </div>
 
-              <div className="p-1.5 rounded bg-surface border border-border-subtle flex items-center gap-1.5 truncate">
+              <div className="p-1 rounded bg-surface border border-border-subtle flex items-center gap-1 min-w-0">
                 <Activity className="w-3 h-3 text-emerald-400 shrink-0" />
-                <span className="truncate text-emerald-400 font-bold">{relatedCount} Related Exploit{relatedCount !== 1 ? "s" : ""}</span>
+                <span className="truncate text-emerald-400 font-bold">{relatedCount} Related</span>
               </div>
             </div>
 
             {selectedFile && (
               <div 
                 onClick={() => selectFile(selectedFile, lineNo || 1)}
-                className="cursor-pointer font-mono text-[11px] text-[var(--accent-info)] hover:underline flex items-center justify-between bg-surface/60 px-2 py-1 rounded border border-border-subtle transition-colors"
+                className="cursor-pointer font-mono text-[10px] text-[var(--accent-info)] hover:underline flex items-center justify-between bg-surface/60 px-2 py-1 rounded border border-border-subtle transition-colors min-w-0"
                 title="Click to focus Monaco line"
               >
-                <span className="truncate max-w-[240px]">File: {selectedFile.split("/").pop()} :L{lineNo}</span>
+                <span className="truncate">File: {selectedFile.split("/").pop()} :L{lineNo}</span>
                 <ExternalLink className="w-3 h-3 shrink-0 ml-1" />
               </div>
             )}
           </div>
 
           {/* SECTION 3: CONVERSATION VIEWPORT */}
-          <div className="overflow-y-auto p-3.5 space-y-3 min-h-0 max-h-full bg-surface/30 select-text">
+          <div className="overflow-y-auto overflow-x-hidden p-2.5 space-y-2.5 min-h-0 min-w-0 max-h-full bg-surface/30 select-text">
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex gap-3 text-xs leading-relaxed ${
+                className={`flex gap-2 text-xs leading-relaxed min-w-0 ${
                   m.role === "user" ? "flex-row-reverse" : "flex-row"
                 }`}
               >
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 shadow-2xs font-mono text-xs ${
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 shadow-2xs font-mono text-[10px] ${
                   m.role === "user" 
                     ? "bg-[var(--accent-info)] text-background font-bold" 
                     : "bg-surface-active text-[var(--accent-info)] border border-[var(--accent-info)]/30"
                 }`}>
-                  {m.role === "user" ? "U" : <Bot className="w-4 h-4" />}
+                  {m.role === "user" ? "U" : <Bot className="w-3.5 h-3.5" />}
                 </div>
-                <div className={`flex-1 flex flex-col gap-2 rounded-xl p-3.5 shadow-xs ${
+                <div className={`flex-1 min-w-0 flex flex-col gap-1.5 rounded-xl p-2.5 shadow-xs ${
                   m.role === "user" 
                     ? "bg-[var(--accent-info)] text-background font-sans font-medium" 
                     : "bg-background border border-border text-foreground font-sans"
                 }`}>
-                  <div className="flex items-center justify-between border-b border-border-subtle/50 pb-1.5 mb-0.5 text-[10px] opacity-80 font-mono">
+                  <div className="flex items-center justify-between border-b border-border-subtle/50 pb-1 text-[10px] opacity-80 font-mono">
                     <span className="font-bold uppercase tracking-wider">{m.role === "user" ? "Investigator" : "ProofSec AI"}</span>
                     <span>{m.timestamp}</span>
                   </div>
-                  <div className="whitespace-pre-wrap leading-relaxed select-text font-normal">{m.content}</div>
+                  <div className="whitespace-pre-wrap break-words leading-relaxed select-text font-normal">{m.content}</div>
 
                   {m.codeSnippet && (
                     <div className="mt-2 relative rounded-lg overflow-hidden bg-surface border border-border font-mono text-[11px]">
@@ -358,17 +358,17 @@ export const AISecurityCopilot: React.FC = () => {
           </div>
 
           {/* SECTION 4: INTERACTIVE ACTION PROMPT CHIPS & INPUT BAR */}
-          <div className="p-3 bg-background border-t border-border flex flex-col gap-2 shrink-0 select-none">
-            {/* Action Chips */}
-            <div className="flex flex-wrap gap-1.5 pb-1">
+          <div className="p-2.5 bg-background border-t border-border flex flex-col gap-2 shrink-0 select-none min-w-0">
+            {/* Action Chips — single-row horizontally scrollable strip */}
+            <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5">
               {promptSuggestions.map((ps, index) => (
                 <button
                   key={index}
                   onClick={() => executeActionPrompt(ps.prompt)}
                   disabled={isSynthesizing}
-                  className="px-2.5 py-1 text-[11px] font-mono rounded-full bg-surface hover:bg-surface-hover text-muted-foreground hover:text-foreground border border-border-subtle transition-all duration-150 disabled:opacity-50 flex items-center gap-1 shadow-2xs hover:border-border"
+                  className="px-2 py-1 text-[10px] font-mono rounded-full bg-surface hover:bg-surface-hover text-muted-foreground hover:text-foreground border border-border-subtle transition-all duration-150 disabled:opacity-50 flex items-center gap-1 shadow-2xs hover:border-border whitespace-nowrap shrink-0"
                 >
-                  <Sparkles className="w-2.5 h-2.5 text-[var(--accent-info)]" />
+                  <Sparkles className="w-2.5 h-2.5 text-[var(--accent-info)] shrink-0" />
                   <span>{ps.label}</span>
                 </button>
               ))}
@@ -380,7 +380,7 @@ export const AISecurityCopilot: React.FC = () => {
                 e.preventDefault();
                 if (inputPrompt.trim() && !isSynthesizing) executeActionPrompt(inputPrompt.trim());
               }}
-              className="flex items-center gap-2"
+              className="flex items-center gap-1.5 min-w-0"
             >
               <input
                 aria-label="Ask AI about this finding"
@@ -389,21 +389,17 @@ export const AISecurityCopilot: React.FC = () => {
                 value={inputPrompt}
                 onChange={(e) => setInputPrompt(e.target.value)}
                 disabled={isSynthesizing}
-                className="flex-1 bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-[var(--accent-info)] disabled:opacity-50 transition-all shadow-2xs font-sans"
+                className="flex-1 min-w-0 bg-surface border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-[var(--accent-info)] disabled:opacity-50 transition-all shadow-2xs font-sans"
               />
               <Button
                 type="submit"
                 size="sm"
                 disabled={!inputPrompt.trim() || isSynthesizing}
-                className="h-9 w-9 p-0 rounded-xl bg-[var(--accent-info)] hover:bg-[var(--accent-info)]/90 text-background shrink-0 shadow-xs"
+                className="h-8 w-8 p-0 rounded-lg bg-[var(--accent-info)] hover:bg-[var(--accent-info)]/90 text-background shrink-0 shadow-xs"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-3.5 h-3.5" />
               </Button>
             </form>
-
-            <span className="text-[10px] font-mono text-muted-foreground text-center">
-              ProofSec AI Security Assistant utilizes deterministic AST reachability metrics.
-            </span>
           </div>
         </div>
       )}

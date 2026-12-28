@@ -48,6 +48,8 @@ const WorkspaceHeader: React.FC = () => {
     switchCommit,
     metrics, 
     setIsSearchModalOpen, 
+    isRightPanelOpen,
+    setIsRightPanelOpen,
     isLoading, 
     error, 
     issues 
@@ -131,9 +133,9 @@ const WorkspaceHeader: React.FC = () => {
   const highCount = issues.filter(i => (i.metadata?.severity || i.finding?.severity) === "HIGH").length;
 
   return (
-    <header className="h-12 bg-surface/95 backdrop-blur-xs border-b border-border px-4 flex items-center justify-between shrink-0 select-none shadow-xs z-30 transition-all">
+    <header className="h-11 bg-surface/95 backdrop-blur-xs border-b border-border px-3 flex items-center justify-between gap-2 shrink-0 select-none shadow-xs z-30 transition-all whitespace-nowrap">
       {/* Left Context: Repository, Interactive Branch Switcher & Interactive Commit Switcher */}
-      <div className="flex items-center gap-3 truncate">
+      <div className="flex items-center gap-2 min-w-0">
         <Link 
           href="/dashboard" 
           className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-surface-hover transition-colors shrink-0 flex items-center justify-center"
@@ -359,13 +361,26 @@ const WorkspaceHeader: React.FC = () => {
           <kbd className="bg-surface px-1.5 py-0.5 rounded text-[10px] font-bold border border-border-subtle text-muted-foreground group-hover:text-foreground">⌘K</kbd>
         </button>
 
-        <TutorialButton className="h-8 px-3 rounded-lg hidden sm:inline-flex" />
+        <TutorialButton className="h-7 px-2.5 rounded-lg hidden sm:inline-flex" />
+
+        <button
+          onClick={() => setIsRightPanelOpen(!isRightPanelOpen)}
+          className={`hidden lg:inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border text-xs font-sans font-medium transition-colors whitespace-nowrap ${
+            isRightPanelOpen
+              ? "bg-[var(--accent-info)]/10 text-[var(--accent-info)] border-[var(--accent-info)]/30"
+              : "bg-background text-muted-foreground hover:text-foreground border-border-subtle"
+          }`}
+          title={isRightPanelOpen ? "Hide AI Copilot" : "Show AI Copilot"}
+        >
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <span>Copilot</span>
+        </button>
 
         <div className="relative hidden sm:block" ref={exportRef}>
           <Button
             variant="secondary"
             size="sm"
-            className="text-xs font-sans font-medium gap-1.5 h-8 px-3 rounded-lg border border-border-subtle hover:border-border transition-all shadow-2xs flex items-center"
+            className="text-xs font-sans font-medium gap-1.5 h-7 px-2.5 rounded-lg border border-border-subtle hover:border-border transition-all shadow-2xs flex items-center whitespace-nowrap"
             onClick={() => setShowExportDropdown((prev) => !prev)}
             title="Export formatted security audit report"
           >
@@ -508,7 +523,7 @@ const WorkspaceLayout: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
+    <div className="h-full w-full flex flex-col overflow-hidden bg-background">
       <WorkspaceHeader />
 
       {/* Mobile Pane Switcher (< lg) */}

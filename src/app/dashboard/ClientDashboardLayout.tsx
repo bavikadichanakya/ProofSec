@@ -97,17 +97,19 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
   const fullName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || "User";
   const email = user?.email || "";
 
+  const isResultsRoute = pathname?.startsWith("/dashboard/results/");
+
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden selection:bg-surface-active">
+    <div className="flex h-[100dvh] bg-background text-foreground overflow-hidden selection:bg-surface-active">
       {/* Sidebar */}
       <aside 
         ref={sidebarRef}
         className={cn(
-          "border-r border-border-subtle bg-surface/50 flex flex-col transition-all duration-[var(--animate-duration-panel)] ease-[var(--animate-ease-spring)] relative z-20",
-          isSidebarOpen ? "w-[260px]" : "w-[72px]"
+          "border-r border-border-subtle bg-surface/50 flex flex-col transition-all duration-[var(--animate-duration-panel)] ease-[var(--animate-ease-spring)] relative z-20 shrink-0",
+          isSidebarOpen ? "w-[240px]" : "w-[52px]"
         )}
       >
-        <div className={cn("flex items-center border-b border-border-subtle h-14 shrink-0", isSidebarOpen ? "px-4 justify-between" : "px-2 justify-center gap-1")}>
+        <div className={cn("flex items-center border-b border-border-subtle h-11 shrink-0", isSidebarOpen ? "px-3 justify-between" : "px-1 justify-center gap-0.5")}>
           {isSidebarOpen ? (
             <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
               <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -131,7 +133,7 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
           </div>
         </div>
 
-        <div className="flex-1 px-2.5 py-3 overflow-y-auto">
+        <div className="flex-1 px-1.5 py-2 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <NavigationMenu ref={navRef}>
             {links.map((link, i) => {
               const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
@@ -208,12 +210,15 @@ export default function ClientDashboardLayout({ children, user }: ClientDashboar
 
       {/* Main Content Area */}
       <main className={cn(
-        "flex-1 overflow-y-auto overflow-x-hidden relative text-foreground",
-        pathname?.startsWith("/dashboard/results/") ? "bg-slate-950" : "bg-background"
+        "flex-1 min-w-0 min-h-0 relative text-foreground",
+        isResultsRoute ? "overflow-hidden bg-slate-950" : "overflow-y-auto overflow-x-hidden bg-background"
       )}>
-        {!pathname?.startsWith("/dashboard/results/") && <LiveBackground subtle />}
+        {!isResultsRoute && <LiveBackground subtle />}
         <GlobalSearch />
-        <div className="relative z-10 p-4 sm:p-6 lg:p-8 w-full">
+        <div className={cn(
+          "relative z-10 w-full",
+          isResultsRoute ? "h-full p-0 overflow-hidden" : "p-4 sm:p-6 lg:p-8"
+        )}>
           {children}
         </div>
       </main>
